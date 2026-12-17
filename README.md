@@ -1,6 +1,6 @@
 # 霧疫：失落邊境（Lost Frontier）
 
-A mobile-first, landscape 3D survival-horror browser game built with Babylon.js.
+A mobile-first, landscape 3D survival-horror browser game built with Babylon.js. The project is an evolving independent game build, not a verified AAA release.
 
 ## Play
 GitHub Pages target: https://junxi665.github.io/my-ai-website/
