@@ -290,7 +290,7 @@ function renderHud(){
  const items=el("items");if(items)items.textContent="繃帶 "+state.bandage+" · 電池 "+state.battery+" · 零件 "+state.parts+" · 彈匣 "+state.magazine+"/12 · 備彈 "+state.ammo+" · 檔案 "+(state.intel||0)+"/3";const journalBtn=el("journalBtn");if(journalBtn)journalBtn.textContent="研究日誌（"+(state.intel||0)+"/3）";
  for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts],["filterCount",state.filters],["flareCount",state.flares]]){const n=el(id);if(n)n.textContent=v}
  const boss=creatures.find(c=>c.boss&&c.hp>0);const bossHud=el("bossHud");if(bossHud){const visible=!!boss&&BABYLON.Vector3.Distance(boss.root.position,player.position)<38;bossHud.classList.toggle("hidden",!visible);const bar=el("bossHp");if(bar)bar.style.width=visible?Math.max(0,boss.hp/22*100)+"%":"0%";bossHud.classList.toggle("enraged",!!boss&&boss.enraged)}
- const use=el("useBtn");if(use){use.textContent=state.near?.kind==="radio"?"修復中繼站":state.near?.kind==="terminal"?"啟動終端":state.near?.kind==="safehouse"?"安全屋休整":state.near?.kind==="trader"?"交易":state.near?.kind==="monster"?"近距離攻擊":state.near?.kind==="loot"?(state.near.obj.type==="intel"?"回收檔案":"拾取物資"):"互動";use.disabled=!state.near;use.style.opacity=state.near?"1":".62"}
+ const use=el("useBtn");if(use){use.textContent=state.near?.kind==="radio"?"修復中繼站":state.near?.kind==="terminal"?"啟動終端":state.near?.kind==="purifier"?"淨化飲水":state.near?.kind==="safehouse"?"安全屋休整":state.near?.kind==="trader"?"交易":state.near?.kind==="monster"?"近距離攻擊":state.near?.kind==="loot"?(state.near.obj.type==="intel"?"回收檔案":"拾取物資"):"互動";use.disabled=!state.near;use.style.opacity=state.near?"1":".62"}
  const hp=el("hp");if(hp)hp.style.background=state.hp<30?"#c75f57":"";
  const infection=el("infection");if(infection)infection.style.background=state.inf>75?"#c75f57":"";
 }
@@ -319,6 +319,7 @@ function update(dt){
   if(!state.radioDone){const rd=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(16,0,-28));if(rd<3.2&&rd<nearest){nearest=rd;state.near={kind:"radio"}}}
   const campDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(48,0,37));if(campDistance<3.4&&campDistance<nearest){nearest=campDistance;state.near={kind:"trader"}}
   const safeDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,19));if(safeDistance<5.4&&safeDistance<nearest){nearest=safeDistance;state.near={kind:"safehouse"}}
+  const purifierDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(31.2,0,22.4));if(purifierDistance<3.4&&purifierDistance<nearest){nearest=purifierDistance;state.near={kind:"purifier"}}
   const terminalDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,35));if(state.quest===2&&terminalDistance<3.8&&terminalDistance<nearest){nearest=terminalDistance;state.near={kind:"terminal"}}
  state.day=(state.day+dt*1.15)%1440;const h=Math.floor(state.day/60),m=Math.floor(state.day%60);
  el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
@@ -335,6 +336,7 @@ function interact(){
   const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++,ammo:()=>state.ammo+=8,filter:()=>state.filters++,flare:()=>state.flares++,medkit:()=>state.medkits++,intel:()=>{}};(pool[l.type]||pool.parts)();if(l.type==="intel"){const entry=STORY_LOGS[l.logIndex];if(entry&&!state.journal.includes(entry)){state.journal.push(entry);state.intel=state.journal.length;awardXP(70,"research archive");notify("已回收研究檔案："+state.intel+"/3")}else notify("這份研究檔案已讀取。")}
   if(l.type!=="intel")notify("已收集："+({bandage:"繃帶",battery:"電池",parts:"機械零件",food:"口糧",water:"飲用水",wood:"木材",ammo:"彈藥",filter:"濾毒芯",flare:"信號彈",medkit:"急救包"}[l.type]||"物資"));state.near=null;renderHud();saveGame(true)}
  else if(state.near.kind==="monster")attack();
+ else if(state.near.kind==="purifier"){if(state.parts<1){notify("淨水器需要機械零件×1");return}state.parts--;state.water+=2;state.inf=Math.max(0,state.inf-4);awardXP(25,"water purification");notify("淨水完成：飲用水 +2，感染 -4");renderHud();saveGame(true);state.near=null;}
  else if(state.near.kind==="safehouse"){state.hp=Math.min(100,state.hp+30);state.stamina=100;state.inf=Math.max(0,state.inf-15);state.hunger=Math.min(100,state.hunger+12);state.thirst=Math.min(100,state.thirst+16);notify("安全屋休整完成：生命、體力與感染狀態已恢復。");renderHud();saveGame(true);state.near=null;}
  else if(state.near.kind==="terminal"){finishCampaign();state.near=null;}
  else if(state.near.kind==="trader"){if(state.parts<2){notify("拾荒者營地交易：需要機械零件×2，可換急救包×1與彈藥×6。");return}state.parts-=2;state.medkits++;state.ammo+=6;state.campTrades=(state.campTrades||0)+1;awardXP(35,"scavenger trade");notify("交易完成：急救包×1、彈藥×6。");renderHud();saveGame(true);state.near=null;}
@@ -499,6 +501,7 @@ async function loadSafehouseScene(){
   const instance=container.instantiateModelsToScene(name=>"safehouse-extraction-pad-"+name,true);
   safehouseAnchor=new BABYLON.TransformNode("safehouse extraction pad anchor",scene);safehouseAnchor.position.set(28,0,24);safehouseAnchor.scaling.set(.54,.54,.54);
   for(const root of instance.rootNodes)root.parent=safehouseAnchor;
+  try{const purifierContainer=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32626/v1/","model.glb",scene);const purifierInstance=purifierContainer.instantiateModelsToScene(name=>"safehouse-water-purifier-"+name,true);const purifierRoot=purifierInstance.rootNodes[0];if(purifierRoot){purifierRoot.parent=safehouseAnchor;purifierRoot.position.set(6,0,-3);purifierRoot.scaling.set(.82,.82,.82)}}catch(purifierError){console.warn("Water purifier asset unavailable",purifierError)}
   for(const mesh of safehouseFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
   for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;safehouseMeshes.push(mesh);mesh.freezeWorldMatrix()}}
  }catch(e){console.warn("Safehouse environment asset unavailable; fallback cabin retained",e)}
