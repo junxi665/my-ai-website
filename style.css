@@ -84,3 +84,6 @@
 .journal-panel article{padding:12px 0;border-top:1px solid #75877933}
 .journal-panel article b{font-size:10px;color:#8fc3a0;letter-spacing:.18em}
 .journal-panel article p,.journal-panel>p{margin:8px 0 0;color:#c3cec4;font-size:12px;line-height:1.85}
+
+#objective{line-height:1.65;max-width:min(620px,68vw);white-space:pre-line}
+@media(max-width:700px) and (orientation:landscape){#objective{max-width:58vw;font-size:9px;line-height:1.5}}
