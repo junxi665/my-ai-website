@@ -241,7 +241,7 @@ function toggleFlashlight(){if(!running)return;flashlightOn=!flashlightOn;if(fla
 
 // ===== QUEST, FIREARM, WORLD EVENTS & ACCESSIBILITY PASS =====
 Object.assign(state,{quest:0,shots:0,dayCount:17,level:1,xp:0,skillPoints:0,perkDamage:0,perkVitality:0,perkStamina:0,perkStealth:0,kills:0,noise:0,filters:0,flares:0,radioDone:0,campTrades:0,intel:0,journal:[]});
-let weatherClock=0,windPhase=0,flashUntil=0,invulnerableUntil=0,dodgeCooldown=0,flashlight=null,flashlightOn=false,postPipeline=null;
+let flashUntil=0,invulnerableUntil=0,dodgeCooldown=0,flashlight=null,flashlightOn=false,postPipeline=null;
 
 function updateAtmosphere(dt,h){
  weatherTransition-=dt;
@@ -323,9 +323,8 @@ function update(dt){
  state.day=(state.day+dt*1.15)%1440;const h=Math.floor(state.day/60),m=Math.floor(state.day%60);
  el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
  const night=h<6||h>19;
- weatherClock+=dt;windPhase+=dt;dodgeCooldown=Math.max(0,dodgeCooldown-dt);updateAtmosphere(dt,h);if(postPipeline&&postPipeline.chromaticAberration){postPipeline.chromaticAberration.aberrationAmount=state.inf>70?Math.min(18,2+(state.inf-70)*.45):2;}
- if(weatherClock>75){weatherClock=0;notify(night?"夜霧正在加深。":"遠處傳來不明生物的嚎叫。")}
- const tick=performance.now();if(tick-lastSurvivalTick>1000){lastSurvivalTick=tick;state.hunger=Math.max(0,state.hunger-.12);state.thirst=Math.max(0,state.thirst-.2);if(state.hunger<=0)state.hp=Math.max(0,state.hp-.6);if(state.thirst<=0)state.hp=Math.max(0,state.hp-1);if(state.inf>75)state.hp=Math.max(0,state.hp-.15);if(state.hp<=0)endGame();saveGame()}
+ dodgeCooldown=Math.max(0,dodgeCooldown-dt);updateAtmosphere(dt,h);if(postPipeline&&postPipeline.chromaticAberration){postPipeline.chromaticAberration.aberrationAmount=state.inf>70?Math.min(18,2+(state.inf-70)*.45):2;}
+  const tick=performance.now();if(tick-lastSurvivalTick>1000){lastSurvivalTick=tick;state.hunger=Math.max(0,state.hunger-.12);state.thirst=Math.max(0,state.thirst-.2);if(state.hunger<=0)state.hp=Math.max(0,state.hp-.6);if(state.thirst<=0)state.hp=Math.max(0,state.hp-1);if(state.inf>75)state.hp=Math.max(0,state.hp-.15);if(state.hp<=0)endGame();saveGame()}
  const obj=el("objective");
  if(obj)obj.textContent=state.quest===0?"任務 1/3：收集至少 2 份食物與 2 瓶飲水。":state.quest===1?"任務 2/3：前往東側座標安全屋（地圖右側）。":state.quest===2?"任務 3/3：到西側研究站，並備妥電池×2、零件×3。":"隔離區調查完成。";
  questCheck();objectiveLabel();drawTacticalMap();renderHud();
