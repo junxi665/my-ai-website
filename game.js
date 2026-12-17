@@ -431,7 +431,7 @@ async function upgradeZombieModels(){
   const instance=container.instantiateModelsToScene(name=>label+"-"+name+"-"+Math.random().toString(36).slice(2),true);
   const root=instance.rootNodes[0];
   if(root){root.parent=creature.root;root.position.set(0,0,0);root.scaling.set(scale,scale,scale);creature.visualRoot=root}
-  creature.visualAnimations=instance.animationGroups||[];if(frontierShadow&&creature.boss)creature.root.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));
+  creature.visualAnimations=instance.animationGroups||[];creature.root.getChildMeshes().forEach(m=>{m.isPickable=false;m.receiveShadows=false});if(frontierShadow&&creature.boss)creature.root.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));
   playAnim(creature.visualAnimations,"idle");
  };
  try{
@@ -439,7 +439,7 @@ async function upgradeZombieModels(){
   const p=survivor.instantiateModelsToScene(name=>"survivor-"+name,true);
   player.getChildMeshes().forEach(m=>m.dispose());
   const playerRoot=p.rootNodes[0];if(playerRoot){playerRoot.parent=player;playerRoot.position.set(0,0,0);playerRoot.scaling.set(1,1,1)}
-  playerAnimations=p.animationGroups||[];if(frontierShadow)player.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));playAnim(playerAnimations,"Idle");
+  playerAnimations=p.animationGroups||[];player.getChildMeshes().forEach(m=>m.isPickable=false);if(frontierShadow)player.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));playAnim(playerAnimations,"Idle");
  }catch(err){console.warn("Survivor model unavailable; fallback retained",err)}
  const jobs=[
   {type:0,url:"https://vinish-models.pages.dev/zombies/zombie-walker.glb",name:"infected-walker",scale:1},
@@ -460,7 +460,7 @@ async function upgradeForestModels(){
   for(let i=0;i<treeRoots.length;i++){
    const item=treeRoots[i];item.root.getChildMeshes().forEach(m=>m.dispose());
    const instance=container.instantiateModelsToScene(name=>"conifer-"+i+"-"+name,true);
-   const root=instance.rootNodes[0];if(root){root.parent=item.root;root.position.set(0,0,0);root.scaling.set(.62,.62,.62)}
+   const root=instance.rootNodes[0];if(root){root.parent=item.root;root.position.set(0,0,0);root.scaling.set(.62,.62,.62);root.getChildMeshes().forEach(m=>{m.isPickable=false;m.freezeWorldMatrix()})}
   }
  }catch(e){console.warn("Forest conifer model unavailable; procedural trees retained",e)}
 }
@@ -500,7 +500,7 @@ async function loadSafehouseScene(){
   safehouseAnchor=new BABYLON.TransformNode("safehouse extraction pad anchor",scene);safehouseAnchor.position.set(28,0,24);safehouseAnchor.scaling.set(.54,.54,.54);
   for(const root of instance.rootNodes)root.parent=safehouseAnchor;
   for(const mesh of safehouseFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
-  for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;safehouseMeshes.push(mesh)}}
+  for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;safehouseMeshes.push(mesh);mesh.freezeWorldMatrix()}}
  }catch(e){console.warn("Safehouse environment asset unavailable; fallback cabin retained",e)}
 }
 async function loadScavengerCamp(){
