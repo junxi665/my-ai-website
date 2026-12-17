@@ -36,7 +36,7 @@ Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-sp
 - Scavenger outpost environment: 3DAssets.dev, Roadside Landing and Cache, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Improvised Scrap Rifle: 3DAssets.dev, FPS Survival Forest Outpost weapon asset, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - The 3DAssets.dev models are AI-assisted authored assets; the CC0 licence permits commercial use and modification.
-- App icon and game environment meshes: original project assets.
+- Original project assets: app icon, interface, tactical map, procedural fallback props and world-detail meshes.
 
 ## Deployment
-GitHub Pages is configured through .github/workflows/pages.yml. The workflow validates JavaScript syntax and required files before deploying the repository root.
+GitHub Pages publishes the repository through the GitHub Pages Actions deployment workflow. The project workflow in .github/workflows/pages.yml independently validates JavaScript syntax and required files on every push.
