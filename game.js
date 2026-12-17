@@ -373,7 +373,7 @@ function objectiveLabel(){
  const obj=el("objective");if(!obj)return;
  const dSafe=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,24));
  const dLab=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42));
- const side="附加目標：研究檔案 "+(state.intel||0)+"/3 · 營地交易 "+(state.campTrades||0)+" 次";
+ const side="附加目標：研究檔案 "+(state.intel||0)+"/3 · 中繼站 "+(state.radioDone?"已修復":"未修復")+" · 營地交易 "+(state.campTrades||0)+" 次";
  obj.style.whiteSpace="pre-line";
  if(state.quest===0)obj.textContent="主線 1/3：搜尋口糧×2與飲水×2。按「拾取」收集附近補給。\n"+side;
  else if(state.quest===1)obj.textContent="主線 2/3：前往東側安全屋。距離 "+Math.round(dSafe)+" m。\n"+side;
