@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080b0b"><link rel="manifest" href="./manifest.webmanifest"><meta name="description" content="霧疫：失落邊境 - 手機橫屏3D生存恐怖遊戲">
+<meta name="theme-color" content="#080b0b"><link rel="manifest" href="./manifest.webmanifest"><meta name="description" content="霧疫：失落邊境 - 手機橫屏3D生存恐怖遊戲"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>霧疫：失落邊境</title><link rel="stylesheet" href="./style.css">
 </head>
 <body><main id="game"><canvas id="renderCanvas"></canvas>
@@ -17,4 +17,4 @@
 <div id="victory" class="overlay hidden"><h2>訊號已恢復</h2><p>你成功回收研究站資料。隔離區的真相仍未揭開……</p><button onclick="location.reload()">重新遊玩</button></div><div id="gameover" class="overlay hidden"><h2>你倒下了</h2><p>隔離區吞沒了你的訊號。</p><button id="retry">重新進入</button></div></div>
 <div id="rotate"><div>↻</div>請將手機旋轉至橫屏</div>
 </main>
-<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="./game.js"></script></body></html>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="./game.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}</script></body></html>
