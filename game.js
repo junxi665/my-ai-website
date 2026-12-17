@@ -232,7 +232,7 @@ function updateLandmarkVisibility(){
  const safeShow=!!safehouseAnchor&&safeDistance<72*72;
  for(const mesh of safehouseMeshes)mesh.isVisible=safeShow;
  const labDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,42));if(!researchLoadStarted&&labDistance<48*48){researchLoadStarted=true;loadResearchLabModular()}
- const labShow=!!researchAnchor&&labDistance<70*70;for(const mesh of researchMeshes)mesh.isVisible=labShow;if(researchAnchor&&!researchDoorOpen&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,35))<13*13){const door=researchDoorAnimations.find(a=>/open/i.test(a.name));if(door){door.start(false);researchDoorOpen=true}}
+ const labShow=!!researchAnchor&&labDistance<70*70;for(const mesh of researchMeshes)mesh.isVisible=labShow;if(researchAnchor&&!researchDoorOpen&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,35))<13*13){const door=researchDoorAnimations.find(a=>/open/i.test(a.name));if(door)door.start(false);researchDoorOpen=true}
 }
 function update(dt){
  if(!running||dead)return;
@@ -244,7 +244,7 @@ function update(dt){
  if(sprint)state.stamina=Math.max(0,state.stamina-(21-state.perkStamina*2)*dt);else state.stamina=Math.min(100,state.stamina+(10+state.perkStamina*1.5)*dt);
  const next=player.position.add(move.scale(speed*dt));
  // Conservative collision volumes for major structures and the safehouse.
- const blocked=[[-24,42,7.8,6.8],[28,24,5.2,4.8]];
+ const blocked=[[28,24,5.2,4.8]];if(!researchDoorOpen)blocked.push([-24,42,7.8,6.8]);
  let canMove=true;for(const b of blocked){if(Math.abs(next.x-b[0])<b[2]&&Math.abs(next.z-b[1])<b[3])canMove=false}for(const o of obstacles){if(Math.hypot(next.x-o.x,next.z-o.z)<o.r+.42)canMove=false}
  if(canMove){player.position.x=BABYLON.Scalar.Clamp(next.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(next.z,-78,78)}
  if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025;playAnim(playerAnimations,sprint?"Run":"Walk")}else playAnim(playerAnimations,"Idle")
