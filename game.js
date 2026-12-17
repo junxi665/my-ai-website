@@ -26,7 +26,7 @@ function createWreck(x,z){
  const body=box("abandoned van body",[x,1.05,z],[4.8,1.8,2.2],rust);body.rotation.y=.22;
  const cabin=box("van cabin",[x+.55,2.05,z],[2.45,1.15,2.12],stone);cabin.rotation.y=.22;
  for(const side of [-1,1])for(const axle of [-1.45,1.55]){
-  const wheel=BABYLON.MeshBuilder.CreateCylinder("van wheel",{height:.28,diameter:1.05,tessellation:16},scene);wheel.rotation.z=Math.PI/2;wheel.position.set(x+axle,.52,z+side*1.08);wheel.material=darkMat();
+  const wheel=BABYLON.MeshBuilder.CreateCylinder("van wheel",{height:.28,diameter:1.05,tessellation:16},scene);wheel.rotation.z=Math.PI/2;wheel.position.set(x+axle,.52,z+side*1.08);wheel.material=groundMat;
  }
  const glass=box("broken windshield",[x+.9,2.15,z],[.08,.7,1.75],cloth);glass.rotation.z=-.18;glass.rotation.y=.22;
 }
