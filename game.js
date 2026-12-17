@@ -511,7 +511,7 @@ async function loadWeaponModel(){
 }
 async function loadResearchLabModular(){
  try{
-  const ids=["32605","32607","32608","32609","32611","32615"];
+  const ids=["32605","32606","32607","32608","32609","32611","32615"];
   const loaded=await Promise.all(ids.map(id=>BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/"+id+"/v1/","model.glb",scene)));
   const byId=Object.fromEntries(ids.map((id,i)=>[id,loaded[i]]));
   researchAnchor=new BABYLON.TransformNode("modular research station",scene);researchAnchor.position.set(-24,0,42);
@@ -523,6 +523,7 @@ async function loadResearchLabModular(){
   place("32609","rear-concrete",-2,0,4,Math.PI);place("32605","rear-steel",2,0,4,Math.PI);
   place("32605","left-steel",-4,0,-2,Math.PI/2);place("32609","left-concrete",-4,0,2,Math.PI/2);
   place("32607","right-window",4,0,-2,-Math.PI/2);place("32605","right-steel",4,0,2,-Math.PI/2);
+  place("32606","corner-nw",-4,0,-4,0);place("32606","corner-ne",4,0,-4,0);place("32606","corner-sw",-4,0,4,0);place("32606","corner-se",4,0,4,0);
   place("32615","roof-a",-2,3.15,-2,0);place("32615","roof-b",2,3.15,-2,0);place("32615","roof-c",-2,3.15,2,0);place("32615","roof-d",2,3.15,2,0);
   for(const mesh of researchFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
   for(const mesh of scene.meshes){if(mesh.isDescendantOf(researchAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;researchMeshes.push(mesh)}}
