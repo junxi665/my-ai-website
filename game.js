@@ -405,7 +405,7 @@ function objectiveLabel(){
  obj.style.whiteSpace="pre-line";
  if(state.quest===0)obj.textContent="主線 1/3：搜尋口糧×2與飲水×2。按「拾取」收集附近補給。\n"+side;
  else if(state.quest===1)obj.textContent="主線 2/3：前往東側安全屋。距離 "+Math.round(dSafe)+" m。\n"+side;
- else if(state.quest===2)obj.textContent="主線 3/3：前往西側研究站。需要電池×2、零件×3。距離 "+Math.round(dLab)+" m。\n"+side;
+ else if(state.quest===2){const bossAlive=creatures.some(c=>c.boss&&c.hp>0);const missing="電池 "+Math.max(0,2-state.battery)+" · 零件 "+Math.max(0,3-state.parts);obj.textContent=bossAlive?"主線 3/3：擊敗研究站守衛。\n"+missing+"\n"+side:state.battery<2||state.parts<3?"主線 3/3：前往研究站並補齊材料。距離 "+Math.round(dLab)+" m。\n尚缺 "+missing+"\n"+side:dLab<10?"主線 3/3：靠近終端，按「啟動終端」完成回收。\n"+side:"主線 3/3：前往西側研究站終端。距離 "+Math.round(dLab)+" m。\n"+side;}
  else obj.textContent="主線完成：研究站資料已回收。\n"+side;
 }
 
