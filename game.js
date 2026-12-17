@@ -14,7 +14,7 @@ const STORY_LOGS=[
 function mat(name,color,rough=.9,metal=0){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;m.metallic=metal;return m}
 function box(name,pos,scale,material){const m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);m.position.set(...pos);m.material=material;return m}
 function makeTree(x,z,s=1){const trunk=BABYLON.MeshBuilder.CreateCylinder("tree trunk",{height:5*s,diameterTop:.18*s,diameterBottom:.48*s},scene);trunk.position.set(x,2.5*s,z);trunk.material=wood;obstacles.push({x,z,r:.48*s});for(let i=0;i<3;i++){const c=BABYLON.MeshBuilder.CreateCylinder("canopy",{height:3.4*s,diameterTop:0,diameterBottom:3.1*s},scene);c.position.set(x,(4.1+i*1.1)*s,z);c.material=foliage;}}
-let groundMat,wood,foliage,stone,rust,cloth;
+let groundMat,wood,foliage,stone,rust,cloth,intelMaterial;
 function createPlayer(){const root=new BABYLON.TransformNode("survivor",scene);const body=BABYLON.MeshBuilder.CreateCapsule("body",{height:1.65,radius:.34},scene);body.parent=root;body.position.y=1;body.material=cloth;const head=BABYLON.MeshBuilder.CreateSphere("head",{diameter:.48,segments:16},scene);head.parent=root;head.position.y=2.02;head.material=wood;const pack=box("backpack",[0,0,0],[.58,.7,.3],rust);pack.parent=root;pack.position.set(0,1.15,.34);const legMat=stone;for(let x of [-.17,.17]){const leg=BABYLON.MeshBuilder.CreateCylinder("leg",{height:.75,diameter:.2},scene);leg.parent=root;leg.position.set(x,.42,0);leg.material=legMat}root.position.set(0,0,-7);return root}
 function makeMonster(x,z,type=0){const root=new BABYLON.TransformNode("stalker",scene);root.position.set(x,0,z);const skin=mat("wet infected hide "+Math.random(),type?"#333b35":"#4b5147",.42);const dark=mat("wound "+Math.random(),"#171c19",.8);const bone=mat("exposed bone "+Math.random(),"#888b78",.7);
 const torso=BABYLON.MeshBuilder.CreateCapsule("elongated torso",{height:2.25,radius:.52},scene);torso.parent=root;torso.position.y=1.48;torso.scaling.set(.8,1.05,.72);torso.material=skin;
@@ -27,7 +27,7 @@ const leg=BABYLON.MeshBuilder.CreateCapsule("crooked leg",{height:1.05,radius:.2
 const spikes=BABYLON.MeshBuilder.CreateCylinder("spinal growth",{height:1.3,diameterTop:.03,diameterBottom:.34,tessellation:7},scene);spikes.parent=root;spikes.position.set(0,1.6,-.45);spikes.rotation.x=-.3;spikes.material=dark;
 const glow=BABYLON.PointLight?new BABYLON.PointLight("eye glint",new BABYLON.Vector3(0,2.8,.8),scene):null;if(glow){glow.parent=root;glow.intensity=.18;glow.range=3;glow.diffuse=new BABYLON.Color3(.65,.15,.1)}
 creatures.push({root,type,speed:type===2?1.25:(type===1?.72:1.55),hp:type===2?22:(type===1?9:4),phase:Math.random()*5,attack:0,home:new BABYLON.Vector3(x,0,z),alert:0,boss:type===2,stagger:0});return root}
-function createLoot(x,z,type){const root=new BABYLON.TransformNode("supply",scene);root.position.set(x,.35,z);const crate=box("abandoned supply case",[0,0,0],[.72,.55,.55],rust);crate.parent=root;const band=box("crate strap",[0,0,0],[.74,.09,.57],stone);band.parent=root;band.position.y=.08;loot.push({root,type,taken:false,logIndex:type==="intel"?loot.filter(l=>l.type==="intel").length:-1})}
+function createLoot(x,z,type){const root=new BABYLON.TransformNode("supply",scene);root.position.set(x,.35,z);const crate=box("abandoned supply case",[0,0,0],[.72,.55,.55],rust);crate.parent=root;const band=box("crate strap",[0,0,0],[.74,.09,.57],type==="intel"?intelMaterial:stone);band.parent=root;band.position.y=.08;if(type==="intel"){const core=BABYLON.MeshBuilder.CreatePolyhedron("encrypted research core",{type:1,size:.27},scene);core.parent=root;core.position.set(0,.5,0);core.material=intelMaterial}loot.push({root,type,taken:false,logIndex:type==="intel"?loot.filter(l=>l.type==="intel").length:-1})}
 
 function createWreck(x,z){
  const body=box("abandoned van body",[x,1.05,z],[4.8,1.8,2.2],rust);body.rotation.y=.22;
@@ -139,7 +139,7 @@ try{
  lightningLight=new BABYLON.PointLight("distant storm flash",new BABYLON.Vector3(0,26,0),scene);lightningLight.diffuse=new BABYLON.Color3(.72,.82,1);lightningLight.intensity=0;lightningLight.range=120;
 }catch(weatherError){console.warn("Weather effects unavailable",weatherError)}
 
-groundMat=mat("mud","#343c35");wood=mat("weathered wood","#555449");foliage=mat("wet pine","#26372e");stone=mat("concrete","#64675f");rust=mat("rusted metal","#665247",.75,.25);cloth=mat("survivor canvas","#333d39");markingMaterial=mat("reflective hazard paint","#b6a57a",.65);
+groundMat=mat("mud","#343c35");wood=mat("weathered wood","#555449");foliage=mat("wet pine","#26372e");stone=mat("concrete","#64675f");rust=mat("rusted metal","#665247",.75,.25);cloth=mat("survivor canvas","#333d39");markingMaterial=mat("reflective hazard paint","#b6a57a",.65);intelMaterial=mat("encrypted archive glow","#4c9da2",.3,.25);intelMaterial.emissiveColor=new BABYLON.Color3(.05,.48,.58);
 const ground=BABYLON.MeshBuilder.CreateGround("terrain",{width:180,height:180,subdivisions:50},scene);ground.material=groundMat;ground.checkCollisions=true;
 for(let i=0;i<120;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<9&&Math.abs(z)<12)continue;makeTree(x,z,.7+Math.random()*.8)}
 // ruined roadside structures
@@ -365,7 +365,7 @@ function consume(item,meter,amount,message){if(state[item]<1){notify(item==="foo
 // ===== MAP, QUEST LOG, AMMO CACHE AND WORLD FEEDBACK =====
 function buildTacticalMap(){
  const panel=el("mapPanel");
- panel.innerHTML='<button id="closeMap">關閉</button><h3>隔離區戰術地圖</h3><p id="mapCoords">座標：0 / 0</p><canvas id="tacticalMap" width="560" height="420"></canvas><div class="map-legend"><span>● 你的位置</span><span>▲ 感染體</span><span>■ 補給箱</span><span>◆ 目標地點</span></div><p>安全屋：東側林線。研究站：西南側舊實驗區。探索時注意霧區視線。</p>';
+ panel.innerHTML='<button id="closeMap">關閉</button><h3>隔離區戰術地圖</h3><p id="mapCoords">座標：0 / 0</p><canvas id="tacticalMap" width="560" height="420"></canvas><div class="map-legend"><span>● 你的位置</span><span>▲ 感染體</span><span>■ 補給箱</span><span>◆ 目標地點</span><span>● 研究檔案</span><span>● 拾荒者營地</span></div><p>安全屋：東側林線。研究站：西南側舊實驗區。探索時注意霧區視線。</p>';
  el("closeMap").onclick=()=>panel.classList.add("hidden");
 }
 function drawTacticalMap(){
@@ -392,10 +392,12 @@ function objectiveLabel(){
  const obj=el("objective");if(!obj)return;
  const dSafe=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,24));
  const dLab=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42));
- if(state.quest===0)obj.textContent="主線 1/3：搜尋口糧×2與飲水×2。按「拾取」收集附近補給。";
- else if(state.quest===1)obj.textContent="主線 2/3：前往東側安全屋。距離 "+Math.round(dSafe)+" m。";
- else if(state.quest===2)obj.textContent="主線 3/3：前往西側研究站。需要電池×2、零件×3。距離 "+Math.round(dLab)+" m。";
- else obj.textContent="主線完成：研究站資料已回收。";
+ const side="附加目標：研究檔案 "+(state.intel||0)+"/3 · 營地交易 "+(state.campTrades||0)+" 次";
+ obj.style.whiteSpace="pre-line";
+ if(state.quest===0)obj.textContent="主線 1/3：搜尋口糧×2與飲水×2。按「拾取」收集附近補給。\n"+side;
+ else if(state.quest===1)obj.textContent="主線 2/3：前往東側安全屋。距離 "+Math.round(dSafe)+" m。\n"+side;
+ else if(state.quest===2)obj.textContent="主線 3/3：前往西側研究站。需要電池×2、零件×3。距離 "+Math.round(dLab)+" m。\n"+side;
+ else obj.textContent="主線完成：研究站資料已回收。\n"+side;
 }
 
 
