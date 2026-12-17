@@ -45,3 +45,21 @@
 #pauseMenu p{color:#aab8ac;max-width:520px;line-height:1.8;font-size:12px}
 .pause-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:520px}
 .pause-actions button{min-width:130px}
+
+/* Commercial UI polish pass */
+#pauseMenu{pointer-events:auto;align-items:center;text-align:center;background:rgba(3,9,7,.94);backdrop-filter:blur(16px)}
+#pauseMenu h2{font-size:clamp(32px,5vw,58px);letter-spacing:.22em}
+#pauseMenu p{max-width:560px;color:#aebbb0;line-height:1.8;font-size:12px}
+.pause-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.pause-actions button{min-width:130px}
+#survivalPanel{background:linear-gradient(145deg,rgba(8,18,14,.98),rgba(13,23,19,.96));box-shadow:0 24px 80px #0009}
+#mapPanel{background:linear-gradient(145deg,rgba(8,18,14,.98),rgba(13,23,19,.96));box-shadow:0 24px 80px #0009}
+#tacticalMap{width:100%;max-height:44vh;object-fit:contain;border:1px solid #526458;background:#101b17}
+.map-legend{display:flex;flex-wrap:wrap;gap:12px;color:#aebcae;font-size:10px;margin:12px 0}
+#notice{max-width:min(90vw,680px);white-space:normal;text-align:center;padding:8px 14px;background:#07100dbb;border:1px solid #9ba99533;border-radius:2px}
+@media(max-width:700px) and (orientation:landscape){
+ #survivalPanel{inset:4%;padding:14px}
+ #mapPanel{inset:4%;padding:14px}
+ #pauseMenu{padding:5vw}
+ .pause-actions button{min-width:110px;padding:9px}
+}
