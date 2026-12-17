@@ -26,7 +26,7 @@ const claw=BABYLON.MeshBuilder.CreateCylinder("claw",{height:.55,diameterTop:.02
 const leg=BABYLON.MeshBuilder.CreateCapsule("crooked leg",{height:1.05,radius:.2},scene);leg.parent=root;leg.position.set(side*.23,.47,-.03);leg.material=skin;}
 const spikes=BABYLON.MeshBuilder.CreateCylinder("spinal growth",{height:1.3,diameterTop:.03,diameterBottom:.34,tessellation:7},scene);spikes.parent=root;spikes.position.set(0,1.6,-.45);spikes.rotation.x=-.3;spikes.material=dark;
 const glow=BABYLON.PointLight?new BABYLON.PointLight("eye glint",new BABYLON.Vector3(0,2.8,.8),scene):null;if(glow){glow.parent=root;glow.intensity=.18;glow.range=3;glow.diffuse=new BABYLON.Color3(.65,.15,.1)}
-creatures.push({root,type,speed:type===2?1.05:(type?1.45:1.1),hp:type===2?18:(type===1?6:4),phase:Math.random()*5,attack:0,home:new BABYLON.Vector3(x,0,z),alert:0,boss:type===2,stagger:0});return root}
+creatures.push({root,type,speed:type===2?1.25:(type===1?.72:1.55),hp:type===2?22:(type===1?9:4),phase:Math.random()*5,attack:0,home:new BABYLON.Vector3(x,0,z),alert:0,boss:type===2,stagger:0});return root}
 function createLoot(x,z,type){const root=new BABYLON.TransformNode("supply",scene);root.position.set(x,.35,z);const crate=box("abandoned supply case",[0,0,0],[.72,.55,.55],rust);crate.parent=root;const band=box("crate strap",[0,0,0],[.74,.09,.57],stone);band.parent=root;band.position.y=.08;loot.push({root,type,taken:false,logIndex:type==="intel"?loot.filter(l=>l.type==="intel").length:-1})}
 
 function createWreck(x,z){
@@ -254,7 +254,7 @@ function interact(){
 function attack(){
  if(!running||dead)return;const now=performance.now();if(now-lastAttackAt<650)return;if(state.stamina<7){notify("體力不足，無法攻擊");return}lastAttackAt=now;state.stamina=Math.max(0,state.stamina-7);
  let target=null,dist=2.8;for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);if(d<dist){dist=d;target=c}}
- if(target){sound("hit");target.hp-=1+state.perkDamage*.35;target.root.scaling.set(.9,.94,.9);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},120);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=100;state.kills++;awardXP(target.boss?180:45,"melee kill");notify("感染體已被擊倒：+100 分")}else notify("攻擊命中！感染體仍有威脅")}else notify("距離太遠，攻擊落空");renderHud();
+ if(target){sound("hit");target.hp-=1+state.perkDamage*.35;target.stagger=Math.max(target.stagger||0,.22);target.root.scaling.set(.9,.94,.9);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},120);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=100;state.kills++;awardXP(target.boss?180:45,"melee kill");notify("感染體已被擊倒：+100 分")}else notify("攻擊命中！感染體仍有威脅")}else notify("距離太遠，攻擊落空");renderHud();
 }
 function hide(){if(!running)return;hidden=!hidden;notify(hidden?"你壓低身體躲入陰影。":"你離開了藏身位置。")}
 function dodge(){if(!running||dead||dodgeCooldown>0||state.stamina<18)return;const forward=new BABYLON.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.addInPlace(forward.scale(-2.8));state.stamina-=18;invulnerableUntil=performance.now()+520;dodgeCooldown=1.15;sound("dodge");notify("快速翻滾：短暫無敵")}
@@ -285,7 +285,7 @@ function questCheck(){
  }
  if(state.quest===2&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42))<10&&state.battery>=2&&state.parts>=3&&creatures.filter(c=>c.boss).every(c=>c.hp<=0)){
   state.quest=3;awardXP(250,"campaign complete");notify("研究站終端已啟動。感染源資料已回收。");saveGame(true);
-  const v=el("victory");if(v)v.classList.remove("hidden");running=false;
+  const v=el("victory");if(v){const p=v.querySelector("p");if(p)p.textContent=state.intel>=3?"三份研究檔案已完整回收。你揭開了感染源頭與撤離背叛的真相，但隔離區之外仍有訊號回應。":"你成功回收研究站資料。仍有研究檔案散落在隔離區，真相尚未完整。";v.classList.remove("hidden")}running=false;
  }
 }
 function fireWeapon(){
@@ -297,7 +297,7 @@ function fireWeapon(){
  const origin=player.position.add(new BABYLON.Vector3(0,1.5,0));
  const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));
  for(const c of creatures){if(c.hp<=0)continue;const delta=c.root.position.add(new BABYLON.Vector3(0,1.4,0)).subtract(origin);const d=delta.length();if(d>best)continue;delta.normalize();const dot=BABYLON.Vector3.Dot(forward,delta);if(dot>.91){best=d;target=c}}
- if(target){sound("shot");target.hp-=2+state.perkDamage*.55;target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;state.kills++;awardXP(target.boss?220:55,"ranged kill");notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
+ if(target){sound("shot");target.hp-=2+state.perkDamage*.55;target.stagger=Math.max(target.stagger||0,.16);target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;state.kills++;awardXP(target.boss?220:55,"ranged kill");notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
  else notify("槍聲在霧中迴盪，未命中目標。");
  renderHud();saveGame(true);
 }
@@ -323,8 +323,8 @@ function update(dt){
  if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025;playAnim(playerAnimations,sprint?"Run":"Walk")}else playAnim(playerAnimations,"Idle")
  camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
  state.near=null;let nearest=999;
- for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;
-  if(!hidden&&d<Math.max(10,30-state.perkStealth*3)){c.alert=Math.min(1,c.alert+dt*1.8);const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8){c.root.position.addInPlace(dir.scale(c.speed*dt*(d>14?.72:1)));if(c.visualAnimations){const w=c.visualAnimations.find(a=>/walk|arm-swing/i.test(a.name));if(w&&!w.isPlaying){c.visualAnimations.forEach(a=>a.stop());w.start(true)}}}else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;if(c.visualAnimations){const a=c.visualAnimations.find(g=>/attack|bite/i.test(g.name));if(a){c.visualAnimations.forEach(g=>g.stop());a.start(false,1,a.from,a.to)}}if(performance.now()>invulnerableUntil){state.hp=Math.max(0,state.hp-(10+state.perkVitality*-1.2));state.inf=Math.min(100,state.inf+2.5);notify("感染體撲向你！")}else{notify("你閃避了感染體攻擊！")}if(state.hp<=0)endGame()}}}
+ for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;const stunned=c.stagger>0;if(stunned)c.stagger=Math.max(0,c.stagger-dt);
+  if(!hidden&&!stunned&&d<Math.max(10,30-state.perkStealth*3)){c.alert=Math.min(1,c.alert+dt*1.8);const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8){c.root.position.addInPlace(dir.scale(c.speed*dt*(d>14?.72:1)));if(c.visualAnimations){const w=c.visualAnimations.find(a=>/walk|arm-swing/i.test(a.name));if(w&&!w.isPlaying){c.visualAnimations.forEach(a=>a.stop());w.start(true)}}}else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;if(c.visualAnimations){const a=c.visualAnimations.find(g=>/attack|bite/i.test(g.name));if(a){c.visualAnimations.forEach(g=>g.stop());a.start(false,1,a.from,a.to)}}if(performance.now()>invulnerableUntil){state.hp=Math.max(0,state.hp-((c.boss?19:c.type===1?15:9)-state.perkVitality*1.2));state.inf=Math.min(100,state.inf+2.5);notify("感染體撲向你！")}else{notify("你閃避了感染體攻擊！")}if(state.hp<=0)endGame()}}}
   if(d>=30){const patrol=c.home.add(new BABYLON.Vector3(Math.sin(c.phase*.16)*4,0,Math.cos(c.phase*.13)*4));const pd=patrol.subtract(c.root.position);pd.y=0;if(pd.length()>.4){pd.normalize();c.root.position.addInPlace(pd.scale(c.speed*.24*dt));c.root.rotation.y=Math.atan2(pd.x,pd.z);if(c.visualAnimations){const idle=c.visualAnimations.find(a=>/idle/i.test(a.name));if(idle&&!idle.isPlaying){c.visualAnimations.forEach(a=>a.stop());idle.start(true)}}}}if(d<3.1&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}
  }
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
@@ -379,7 +379,7 @@ function drawTacticalMap(){
  ctx.fillStyle="#77827b";ctx.fillRect(px(-24)-25,py(42)-17,50,34);
  ctx.fillStyle="#d2bc83";ctx.fillRect(px(28)-3,py(24)-3,6,6);
  ctx.fillStyle="#c7d5c8";ctx.fillRect(px(-24)-3,py(42)-3,6,6);
- for(const l of loot)if(!l.taken){ctx.fillStyle="#a5ad79";ctx.fillRect(px(l.root.position.x)-3,py(l.root.position.z)-3,6,6)}
+ for(const l of loot)if(!l.taken){ctx.fillStyle=l.type==="intel"?"#69dce2":"#a5ad79";ctx.fillRect(px(l.root.position.x)-3,py(l.root.position.z)-3,6,6)}
  for(const m of creatures)if(m.hp>0){ctx.fillStyle="#d26b62";ctx.beginPath();ctx.moveTo(px(m.root.position.x),py(m.root.position.z)-5);ctx.lineTo(px(m.root.position.x)-4,py(m.root.position.z)+4);ctx.lineTo(px(m.root.position.x)+4,py(m.root.position.z)+4);ctx.fill()}
  ctx.fillStyle="#6bd49a";ctx.fillRect(px(48)-5,py(37)-5,10,10);ctx.fillStyle=state.radioDone?"#5ec8e8":"#e6c66f";ctx.fillRect(px(16)-4,py(-28)-4,8,8);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),6,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),12,0,Math.PI*2);ctx.stroke();
