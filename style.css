@@ -39,3 +39,9 @@
 #mapCoords{font-variant-numeric:tabular-nums}
 #survivalPanel{max-width:680px;max-height:82vh;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(90vw,680px)}
 @media(max-height:430px){#survivalPanel{max-height:90vh;width:88vw}.panel h3{margin:4px 0}}
+
+#pauseMenu{pointer-events:auto;align-items:center;text-align:center;background:rgba(3,8,7,.94);z-index:12}
+#pauseMenu h2{font-size:clamp(32px,6vw,60px);letter-spacing:.22em}
+#pauseMenu p{color:#aab8ac;max-width:520px;line-height:1.8;font-size:12px}
+.pause-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:520px}
+.pause-actions button{min-width:130px}
