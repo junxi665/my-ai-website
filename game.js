@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],landmarkVisibilityClock=0;
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],landmarkVisibilityClock=0,campLoadStarted=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const STORY_LOGS=[
@@ -225,7 +225,8 @@ function renderHud(){
 }
 function updateLandmarkVisibility(){
  if(!player)return;
- const campShow=!!campAnchor&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(48,0,48))<65*65;
+ const campDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(48,0,48));if(!campLoadStarted&&campDistance<62*62){campLoadStarted=true;loadScavengerCamp()}
+ const campShow=!!campAnchor&&campDistance<65*65;
  for(const mesh of campMeshes)mesh.isVisible=campShow;
  const safeShow=!!safehouseAnchor&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(28,0,24))<72*72;
  for(const mesh of safehouseMeshes)mesh.isVisible=safeShow;
@@ -516,6 +517,6 @@ async function loadScavengerCamp(){
  }catch(e){console.warn("Scavenger camp asset unavailable; world marker remains",e)}
 }
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadScavengerCamp();loadSafehouseScene();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadSafehouseScene();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
