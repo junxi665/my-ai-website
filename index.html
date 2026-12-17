@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080b0b"><meta name="description" content="霧疫：失落邊境 - 手機橫屏3D生存恐怖遊戲">
+<title>霧疫：失落邊境</title><link rel="stylesheet" href="./style.css">
+</head>
+<body><main id="game"><canvas id="renderCanvas"></canvas>
+<div id="loading"><div class="load-title">霧疫 <span>失落邊境</span></div><div class="load-bar"><i></i></div><small>正在載入隔離區資料…</small></div>
+<section id="menu" class="overlay"><div class="brand">霧疫<span> / LOST FRONTIER</span></div><p class="eyebrow">隔離區 · 第 17 天</p><h1>失落邊境</h1><p class="intro">霧裡有東西在找你。收集物資，保持體力，天黑前找到安全屋。</p><button id="start">進入隔離區</button><div class="menu-foot">單人生存體驗 · 建議使用耳機 · 橫屏遊玩</div></section>
+<div id="hud" class="hidden"><div class="topline"><div class="zone">● 隔離區 / 北部林線</div><div id="clock">07:30</div><button id="mapBtn">地圖</button></div>
+<div class="stats"><div><label>生命</label><div class="meter"><i id="hp"></i></div></div><div><label>體力</label><div class="meter stamina"><i id="stamina"></i></div></div><div><label>感染</label><div class="meter infection"><i id="infection"></i></div></div></div>
+<div id="objective">目標：搜尋補給，找到通往安全屋的道路。</div><div id="notice"></div>
+<div class="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="runBtn">奔跑</button><button id="hideBtn">躲藏</button><button id="hitBtn" class="primary">攻擊</button><button id="useBtn">拾取</button></div></div>
+<div id="inventory"><b>背包</b><span id="items">繃帶 0 · 電池 0 · 零件 0</span></div><div id="crosshair">＋</div>
+<div id="mapPanel" class="panel hidden"><button id="closeMap">關閉</button><h3>區域地圖</h3><p>你的位置以白點標示。安全屋位於林線以東。</p><div class="map-grid"><span>廢棄公路</span><span>林地</span><span>研究站</span><span>安全屋</span></div></div>
+<div id="gameover" class="overlay hidden"><h2>你倒下了</h2><p>隔離區吞沒了你的訊號。</p><button id="retry">重新進入</button></div></div>
+<div id="rotate"><div>↻</div>請將手機旋轉至橫屏</div>
+</main>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="./game.js"></script></body></html>
