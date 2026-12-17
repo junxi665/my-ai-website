@@ -344,7 +344,7 @@ function update(dt){
  const sprint=keys.run&&state.stamina>1&&move.length()>.1,speed=sprint?6.1:3.15;
  if(sprint)state.stamina=Math.max(0,state.stamina-21*dt);else state.stamina=Math.min(100,state.stamina+10*dt);
  const next=player.position.add(move.scale(speed*dt));
- const blocked=[[-24,42,7.8,6.8],[28,24,5.2,4.8]];
+ const blocked=[[28,24,5.2,4.8]];if(!researchDoorOpen)blocked.push([-24,42,7.8,6.8]);
  let canMove=true;for(const b of blocked){if(Math.abs(next.x-b[0])<b[2]&&Math.abs(next.z-b[1])<b[3])canMove=false}
  if(canMove){player.position.x=BABYLON.Scalar.Clamp(next.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(next.z,-78,78)}
  if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025;playAnim(playerAnimations,sprint?"Run":"Walk")}else playAnim(playerAnimations,"Idle")
