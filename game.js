@@ -519,10 +519,10 @@ async function loadResearchLabModular(){
    const inst=byId[id].instantiateModelsToScene(name=>"lab-"+label+"-"+name+"-"+Math.random().toString(36).slice(2),true);
    const root=inst.rootNodes[0];if(root){root.parent=researchAnchor;root.position.set(x,y,z);root.rotation.y=rot}
   };
-  place("32608","front-door",-2,0,-4,0);place("32611","front-boarded-window",2,0,-4,0);
-  place("32609","rear-concrete",-2,0,4,Math.PI);place("32605","rear-steel",2,0,4,Math.PI);
-  place("32605","left-steel",-4,0,-2,Math.PI/2);place("32609","left-concrete",-4,0,2,Math.PI/2);
-  place("32607","right-window",4,0,-2,-Math.PI/2);place("32605","right-steel",4,0,2,-Math.PI/2);
+  place("32608","front-door",-2,0,-4,Math.PI/2);place("32611","front-boarded-window",2,0,-4,Math.PI/2);
+  place("32609","rear-concrete",-2,0,4,-Math.PI/2);place("32605","rear-steel",2,0,4,-Math.PI/2);
+  place("32605","left-steel",-4,0,-2,0);place("32609","left-concrete",-4,0,2,0);
+  place("32607","right-window",4,0,-2,Math.PI);place("32605","right-steel",4,0,2,Math.PI);
   place("32615","roof-a",-2,3.15,-2,0);place("32615","roof-b",2,3.15,-2,0);place("32615","roof-c",-2,3.15,2,0);place("32615","roof-d",2,3.15,2,0);
   for(const mesh of researchFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
   for(const mesh of scene.meshes){if(mesh.isDescendantOf(researchAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;researchMeshes.push(mesh)}}
