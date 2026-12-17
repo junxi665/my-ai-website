@@ -16,7 +16,7 @@ GitHub Pages target: https://junxi665.github.io/my-ai-website/
 - 背包: food, water, medicine, crafting
 - 暫停: resume, save, sound toggle, return to title
 
-Keyboard: Shift sprint; E interact; Space melee; F fire; H hide; Escape pause. Movement currently uses the touch joystick.
+Keyboard: Shift sprint; E interact; Space melee; F fire; H hide; Escape pause. Movement: touch joystick or WASD / arrow keys.
 
 ## Main objective
 1. Collect at least 2 food and 2 water.
