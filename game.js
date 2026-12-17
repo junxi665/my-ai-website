@@ -411,7 +411,7 @@ async function upgradeZombieModels(){
   const instance=container.instantiateModelsToScene(name=>label+"-"+name+"-"+Math.random().toString(36).slice(2),true);
   const root=instance.rootNodes[0];
   if(root){root.parent=creature.root;root.position.set(0,0,0);root.scaling.set(scale,scale,scale);creature.visualRoot=root}
-  creature.visualAnimations=instance.animationGroups||[];if(frontierShadow)creature.root.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));
+  creature.visualAnimations=instance.animationGroups||[];if(frontierShadow&&creature.boss)creature.root.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));
   playAnim(creature.visualAnimations,"idle");
  };
  try{
