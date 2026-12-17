@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false;
+let scene,camera,player,playerAnimations=[],creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 function mat(name,color,rough=.9,metal=0){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;m.metallic=metal;return m}
@@ -122,6 +122,18 @@ function buildSetDressing(){
 function buildWorld(){scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.38,.46,.43,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new BABYLON.Color3(.38,.46,.42);scene.collisionsEnabled=true;
 camera=new BABYLON.FollowCamera("follow",new BABYLON.Vector3(0,5,-12),scene);camera.radius=8;camera.heightOffset=3.2;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=12;camera.lowerRadiusLimit=5;camera.upperRadiusLimit=11;camera.attachControl(canvas,true);
 const hemi=new BABYLON.HemisphericLight("overcast",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.58;const sun=new BABYLON.DirectionalLight("weak sun",new BABYLON.Vector3(-.4,-1,.3),scene);sun.position.set(-30,55,-20);sun.intensity=.75;
+frontierSun=sun;
+try{
+ const rainTexture=new BABYLON.DynamicTexture("rain-streak",{width:8,height:16},scene,false);
+ const rctx=rainTexture.getContext();rctx.clearRect(0,0,8,16);rctx.strokeStyle="rgba(210,225,230,.8)";rctx.lineWidth=1.5;rctx.beginPath();rctx.moveTo(5,1);rctx.lineTo(2,14);rctx.stroke();rainTexture.update();
+ rainSystem=new BABYLON.ParticleSystem("frontier rainfall",520,scene);rainSystem.particleTexture=rainTexture;rainSystem.emitter=camera;
+ rainSystem.minEmitBox=new BABYLON.Vector3(-22,4,-22);rainSystem.maxEmitBox=new BABYLON.Vector3(22,18,22);
+ rainSystem.color1=new BABYLON.Color4(.62,.72,.78,.35);rainSystem.color2=new BABYLON.Color4(.8,.86,.9,.5);rainSystem.colorDead=new BABYLON.Color4(.6,.7,.75,0);
+ rainSystem.minSize=.025;rainSystem.maxSize=.07;rainSystem.minLifeTime=.55;rainSystem.maxLifeTime=1.15;rainSystem.emitRate=0;rainSystem.gravity=new BABYLON.Vector3(0,-17,0);
+ rainSystem.direction1=new BABYLON.Vector3(-1,-1,0);rainSystem.direction2=new BABYLON.Vector3(1,-1,.3);rainSystem.minEmitPower=5;rainSystem.maxEmitPower=10;rainSystem.updateSpeed=.012;rainSystem.start();
+ lightningLight=new BABYLON.PointLight("distant storm flash",new BABYLON.Vector3(0,26,0),scene);lightningLight.diffuse=new BABYLON.Color3(.72,.82,1);lightningLight.intensity=0;lightningLight.range=120;
+}catch(weatherError){console.warn("Weather effects unavailable",weatherError)}
+
 groundMat=mat("mud","#343c35");wood=mat("weathered wood","#555449");foliage=mat("wet pine","#26372e");stone=mat("concrete","#64675f");rust=mat("rusted metal","#665247",.75,.25);cloth=mat("survivor canvas","#333d39");markingMaterial=mat("reflective hazard paint","#b6a57a",.65);
 const ground=BABYLON.MeshBuilder.CreateGround("terrain",{width:180,height:180,subdivisions:50},scene);ground.material=groundMat;ground.checkCollisions=true;
 for(let i=0;i<120;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<9&&Math.abs(z)<12)continue;makeTree(x,z,.7+Math.random()*.8)}
@@ -244,6 +256,19 @@ function toggleFlashlight(){if(!running)return;flashlightOn=!flashlightOn;if(fla
 // ===== QUEST, FIREARM, WORLD EVENTS & ACCESSIBILITY PASS =====
 Object.assign(state,{quest:0,shots:0,dayCount:17,level:1,xp:0,skillPoints:0,perkDamage:0,perkVitality:0,perkStamina:0,perkStealth:0,kills:0,noise:0,filters:0,flares:0,radioDone:0});
 let weatherClock=0,windPhase=0,flashUntil=0,invulnerableUntil=0,dodgeCooldown=0,flashlight=null,flashlightOn=false,postPipeline=null;
+
+function updateAtmosphere(dt,h){
+ weatherTransition-=dt;
+ if(weatherTransition<=0){weatherMode=Math.random()<.42?0:(Math.random()<.72?1:2);weatherTransition=95+Math.random()*100;notify(weatherMode===0?"雨勢逐漸停歇。":weatherMode===1?"冷雨開始落下，視線受到影響。":"雷暴逼近：請尋找遮蔽物。")}
+ const night=h<6||h>19;
+ const dayFactor=night?.16:(h<8?.42:(h>17?.34:.78));
+ if(frontierSun){frontierSun.intensity=dayFactor*(weatherMode===2?.42:weatherMode===1?.68:1);frontierSun.position.set(-30,55,-20)}
+ if(rainSystem){rainSystem.emitRate=weatherMode===0?0:weatherMode===1?230:480;rainSystem.updateSpeed=weatherMode===2?.018:.012}
+ if(scene){scene.fogDensity=(night?.022:.012)+(weatherMode===2?.008:weatherMode===1?.003:0);scene.fogColor=night?new BABYLON.Color3(.075,.105,.13):(weatherMode===2?new BABYLON.Color3(.22,.29,.3):new BABYLON.Color3(.38,.46,.42));scene.ambientColor=night?new BABYLON.Color3(.1,.13,.17):new BABYLON.Color3(.3,.3,.3)}
+ lightningTimer-=dt;
+ if(weatherMode===2&&lightningLight&&lightningTimer<=0){lightningTimer=7+Math.random()*13;if(Math.random()<.35){lightningLight.position.set(player.position.x+(Math.random()-.5)*75,24,player.position.z+(Math.random()-.5)*75);lightningLight.intensity=5+Math.random()*5;setTimeout(()=>{if(lightningLight)lightningLight.intensity=0},95)}}
+}
+
 function questCheck(){
  const foodWater=state.food>=2&&state.water>=2;
  if(state.quest===0&&foodWater){state.quest=1;awardXP(80,"supply objective");notify("任務更新：補給已足夠。前往東側安全屋。");saveGame(true)}
@@ -297,8 +322,8 @@ function update(dt){
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
  state.day=(state.day+dt*1.15)%1440;const h=Math.floor(state.day/60),m=Math.floor(state.day%60);
  el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
- const night=h<6||h>19;scene.fogDensity=night?.024:.012;scene.fogColor=night?new BABYLON.Color3(.1,.14,.16):new BABYLON.Color3(.38,.46,.42);
- weatherClock+=dt;windPhase+=dt;dodgeCooldown=Math.max(0,dodgeCooldown-dt);scene.fogDensity+=(Math.sin(weatherClock*.13)*.0015);if(postPipeline&&postPipeline.chromaticAberration){postPipeline.chromaticAberration.aberrationAmount=state.inf>70?Math.min(18,2+(state.inf-70)*.45):2;}
+ const night=h<6||h>19;
+ weatherClock+=dt;windPhase+=dt;dodgeCooldown=Math.max(0,dodgeCooldown-dt);updateAtmosphere(dt,h);if(postPipeline&&postPipeline.chromaticAberration){postPipeline.chromaticAberration.aberrationAmount=state.inf>70?Math.min(18,2+(state.inf-70)*.45):2;}
  if(weatherClock>75){weatherClock=0;notify(night?"夜霧正在加深。":"遠處傳來不明生物的嚎叫。")}
  const tick=performance.now();if(tick-lastSurvivalTick>1000){lastSurvivalTick=tick;state.hunger=Math.max(0,state.hunger-.12);state.thirst=Math.max(0,state.thirst-.2);if(state.hunger<=0)state.hp=Math.max(0,state.hp-.6);if(state.thirst<=0)state.hp=Math.max(0,state.hp-1);if(state.inf>75)state.hp=Math.max(0,state.hp-.15);if(state.hp<=0)endGame();saveGame()}
  const obj=el("objective");
