@@ -473,7 +473,7 @@ async function loadWreckedTruck(){
   const anchor=new BABYLON.TransformNode("derelict logging truck anchor",scene);anchor.position.set(-8,0,5);anchor.rotation.y=Math.PI/2+.12;anchor.scaling.set(.8,.8,.8);
   for(const root of instance.rootNodes)root.parent=anchor;
   for(const mesh of scene.meshes){if(mesh.isDescendantOf(anchor)){mesh.isPickable=false;mesh.receiveShadows=false}}
-  const open=instance.animationGroups.find(a=>/open/i.test(a.name));if(open)open.start(false);
+  const open=(instance.animationGroups||[]).find(a=>/open/i.test(a.name));if(open)open.start(false);
  }catch(e){console.warn("Logging truck asset unavailable; procedural wreck fallback omitted",e)}
 }
 async function loadWeaponModel(){
