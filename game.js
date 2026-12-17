@@ -56,6 +56,78 @@ function endGame(){dead=true;el("gameover").classList.remove("hidden")}
 const input={x:0,y:0};function setupControls(){const stick=el("stick"),nub=el("nub");let active=false,cx=0,cy=0;function set(e){const p=e.touches?e.touches[0]:e;const dx=p.clientX-cx,dy=p.clientY-cy,r=36,len=Math.hypot(dx,dy),k=Math.min(1,r/(len||1));input.x=dx*k/r;input.y=-dy*k/r;nub.style.transform="translate("+dx*k+"px,"+dy*k+"px)"}stick.addEventListener("pointerdown",e=>{active=true;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;set(e)});stick.addEventListener("pointermove",e=>{if(active)set(e)});const stop=()=>{active=false;input.x=input.y=0;nub.style.transform=""};stick.addEventListener("pointerup",stop);stick.addEventListener("pointercancel",stop);
 el("runBtn").onpointerdown=()=>keys.run=true;el("runBtn").onpointerup=()=>keys.run=false;el("runBtn").onpointerleave=()=>keys.run=false;el("hitBtn").onclick=attack;el("useBtn").onclick=interact;el("hideBtn").onclick=hide;el("mapBtn").onclick=()=>el("mapPanel").classList.remove("hidden");el("closeMap").onclick=()=>el("mapPanel").classList.add("hidden");el("retry").onclick=()=>location.reload();
 canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")canvas.setPointerCapture(e.pointerId)});window.addEventListener("keydown",e=>{if(e.code==="ShiftLeft")keys.run=true;if(e.code==="KeyE")interact();if(e.code==="Space")attack();if(e.code==="KeyH")hide()});window.addEventListener("keyup",e=>{if(e.code==="ShiftLeft")keys.run=false});}
-async function init(){try{buildWorld();setupControls();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{running=true;el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+
+// ===== FULL SURVIVAL SYSTEM LAYER =====
+Object.assign(state,{hunger:100,thirst:100,ammo:12,medkits:0,wood:0,food:0,water:0,dayCount:17,quest:0,score:0});
+let lastSave=0, lastSurvivalTick=0, lastAttackAt=0, mapOpen=false;
+function injectSurvivalUI(){
+ const hud=el("hud");
+ const panel=document.createElement("div");panel.id="survivalPanel";panel.className="panel hidden";
+ panel.innerHTML='<button id="closeSurvival">關閉</button><h3>生存背包</h3><div class="survival-grid"><div><b>食物</b><span id="foodCount">0</span></div><div><b>飲水</b><span id="waterCount">0</span></div><div><b>藥品</b><span id="medCount">0</span></div><div><b>彈藥</b><span id="ammoCount">12</span></div><div><b>木材</b><span id="woodCount">0</span></div><div><b>零件</b><span id="partCount">0</span></div></div><div class="craft-row"><button id="eatBtn">食用口糧</button><button id="drinkBtn">飲用淨水</button><button id="healBtn">使用急救包</button><button id="craftBtn">製作急救包（零件×3）</button></div><p id="craftHint">物資有限，請規劃探索路線。急救包可恢復生命。</p>';
+ hud.appendChild(panel);
+ const inv=document.getElementById("inventory");inv.insertAdjacentHTML("beforeend",'<button id="bagBtn" class="bag-button">背包</button>');
+ const meters=document.querySelector(".stats");meters.insertAdjacentHTML("beforeend",'<div><label>飢餓</label><div class="meter hunger"><i id="hunger"></i></div></div><div><label>口渴</label><div class="meter thirst"><i id="thirst"></i></div></div>');
+ document.getElementById("bagBtn").onclick=()=>panel.classList.remove("hidden");
+ document.getElementById("closeSurvival").onclick=()=>panel.classList.add("hidden");
+ document.getElementById("eatBtn").onclick=()=>consume("food","hunger",38,"你吃下了口糧。");
+ document.getElementById("drinkBtn").onclick=()=>consume("water","thirst",42,"你喝下了乾淨的水。");
+ document.getElementById("healBtn").onclick=()=>{if(state.medkits<1){notify("沒有急救包");return}state.medkits--;state.hp=Math.min(100,state.hp+45);notify("生命恢復 45 點");renderHud()};
+ document.getElementById("craftBtn").onclick=()=>{if(state.parts<3){notify("零件不足，需要 3 個零件");return}state.parts-=3;state.medkits++;notify("製作完成：急救包 ×1");renderHud()};
+}
+function consume(item,meter,amount,message){if(state[item]<1){notify(item==="food"?"沒有食物":"沒有飲水");return}state[item]--;state[meter]=Math.min(100,state[meter]+amount);notify(message);renderHud()}
+function saveGame(force=false){
+ const now=Date.now();if(!force&&now-lastSave<12000)return;lastSave=now;
+ try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest}));}catch(e){console.warn("Save unavailable",e)}
+}
+function loadGame(){
+ try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","medkits","wood","food","water","day","dayCount","quest"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(s.player.x,0,s.player.z);}catch(e){console.warn("Save data invalid",e)}
+}
+function renderHud(){
+ for(const [id,v] of [["hp",state.hp],["stamina",state.stamina],["infection",state.inf],["hunger",state.hunger],["thirst",state.thirst]]){const n=el(id);if(n)n.style.width=Math.max(0,Math.min(100,v))+"%"}
+ const items=el("items");if(items)items.textContent="繃帶 "+state.bandage+" · 電池 "+state.battery+" · 零件 "+state.parts;
+ for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts]]){const n=el(id);if(n)n.textContent=v}
+}
+function update(dt){
+ if(!running||dead)return;
+ const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));
+ const right=new BABYLON.Vector3(forward.z,0,-forward.x);
+ let move=forward.scale(input.y).add(right.scale(input.x));if(move.length()>1)move.normalize();
+ const sprint=keys.run&&state.stamina>1&&move.length()>.1;
+ const speed=sprint?6.1:3.15;
+ if(sprint)state.stamina=Math.max(0,state.stamina-21*dt);else state.stamina=Math.min(100,state.stamina+10*dt);
+ const next=player.position.add(move.scale(speed*dt));
+ // Conservative collision volumes for major structures and the safehouse.
+ const blocked=[[-24,42,7.8,6.8],[28,24,5.2,4.8]];
+ let canMove=true;for(const b of blocked){if(Math.abs(next.x-b[0])<b[2]&&Math.abs(next.z-b[1])<b[3])canMove=false}
+ if(canMove){player.position.x=BABYLON.Scalar.Clamp(next.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(next.z,-78,78)}
+ if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025}
+ camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
+ state.near=null;let nearest=999;
+ for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;
+  if(!hidden&&d<27){const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8)c.root.position.addInPlace(dir.scale(c.speed*dt*(d>13?.72:1)));else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;state.hp=Math.max(0,state.hp-(hidden?2:10));notify("感染體撲向你！");if(state.hp<=0)endGame()}}}
+  if(d<3.1&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}
+ }
+ for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
+ state.day=(state.day+dt*1.15)%1440;
+ const h=Math.floor(state.day/60),m=Math.floor(state.day%60);el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
+ const night=h<6||h>19;scene.fogDensity=night?.022:.012;scene.fogColor=night?new BABYLON.Color3(.1,.14,.15):new BABYLON.Color3(.38,.46,.42);
+ const tick=performance.now();if(tick-lastSurvivalTick>1000){lastSurvivalTick=tick;state.hunger=Math.max(0,state.hunger-.12);state.thirst=Math.max(0,state.thirst-.2);if(state.hunger<=0)state.hp=Math.max(0,state.hp-.6);if(state.thirst<=0)state.hp=Math.max(0,state.hp-1);if(state.inf>75)state.hp=Math.max(0,state.hp-.15);if(state.hp<=0)endGame();saveGame()}
+ const obj=el("objective");if(obj)obj.textContent=state.quest===0?"目標：收集 2 份食物與 2 瓶飲水，前往東側安全屋。":state.quest===1?"目標：抵達東側安全屋，使用補給站整理物資。":"目標：調查西側研究站，找出感染源頭。";
+ renderHud();
+}
+function interact(){
+ if(!state.near){notify("附近沒有可拾取的物資");return}
+ if(state.near.kind==="loot"){const l=state.near.obj;l.taken=true;l.root.getChildMeshes().forEach(m=>m.dispose());l.root.dispose();
+  const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++};(pool[l.type]||pool.parts)();notify("已收集："+({bandage:"繃帶",battery:"電池",parts:"機械零件",food:"口糧",water:"飲用水",wood:"木材"}[l.type]||"物資"));state.near=null;renderHud();saveGame(true)}
+ else if(state.near.kind==="monster")attack();
+}
+function attack(){
+ if(!running||dead)return;const now=performance.now();if(now-lastAttackAt<650)return;if(state.stamina<7){notify("體力不足，無法攻擊");return}lastAttackAt=now;state.stamina=Math.max(0,state.stamina-7);
+ let target=null,dist=2.8;for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);if(d<dist){dist=d;target=c}}
+ if(target){target.hp--;target.root.scaling.set(.9,.94,.9);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},120);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=100;notify("感染體已被擊倒：+100 分")}else notify("攻擊命中！感染體仍有威脅")}else notify("距離太遠，攻擊落空");renderHud();
+}
+function hide(){if(!running)return;hidden=!hidden;notify(hidden?"你壓低身體躲入陰影。":"你離開了藏身位置。")}
+
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{running=true;el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
