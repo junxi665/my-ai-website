@@ -210,6 +210,21 @@ function injectSurvivalUI(){
 }
 function consume(item,meter,amount,message){if(state[item]<1){notify(item==="food"?"沒有食物":"沒有飲水");return}state[item]--;state[meter]=Math.min(100,state[meter]+amount);notify(message);renderHud();saveGame(true)}
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{running=true;el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+
+async function upgradeZombieModels(){
+ const url="https://cdn.mint.gg/owned-artifacts/4bd88ca921da6c5cccfc51ae9b64d38e2c925c38179d4fcf763c7553c4542457";
+ try{
+  const result=await BABYLON.SceneLoader.ImportMeshAsync("","https://cdn.mint.gg/owned-artifacts/","4bd88ca921da6c5cccfc51ae9b64d38e2c925c38179d4fcf763c7553c4542457",scene,undefined,".glb");
+  const template=result.meshes[0];template.setEnabled(false);
+  for(let i=0;i<creatures.length;i++){
+   const c=creatures[i];c.root.getChildMeshes().forEach(m=>m.dispose());
+   const model=template.clone("infected-realistic-"+i,c.root,true);
+   if(model){model.setEnabled(true);model.scaling.set(.98,.98,.98);model.position.set(0,0,0)}
+  }
+  notify("高精度感染體模型已載入。");
+ }catch(err){console.warn("Optional detailed zombie model unavailable; using fallback",err)}
+}
+
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();upgradeZombieModels();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{running=true;el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
