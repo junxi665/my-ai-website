@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null;
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[];
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const STORY_LOGS=[
@@ -149,7 +149,7 @@ for(let i=0;i<9;i++){let x=(Math.random()-.5)*60,z=10+Math.random()*60;box("road
  buildSetDressing();
  buildWorldDetail();
 // safehouse and research station
-const cabin=box("safehouse",[28,2,24],[9,4,8],wood);box("safehouse roof",[28,4.35,24],[10,.5,9],rust);box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());const safeLamp=new BABYLON.PointLight("safehouse porch lamp",new BABYLON.Vector3(28,2.4,19),scene);safeLamp.diffuse=new BABYLON.Color3(.9,.68,.34);safeLamp.intensity=.55;safeLamp.range=9;
+const cabin=box("safehouse",[28,2,24],[9,4,8],wood);const cabinRoof=box("safehouse roof",[28,4.35,24],[10,.5,9],rust);const cabinDoor=box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());safehouseFallbackMeshes=[cabin,cabinRoof,cabinDoor];const safeLamp=new BABYLON.PointLight("safehouse porch lamp",new BABYLON.Vector3(28,2.4,19),scene);safeLamp.diffuse=new BABYLON.Color3(.9,.68,.34);safeLamp.intensity=.55;safeLamp.range=9;
 const lab=box("research station",[-24,2,42],[13,4.2,10],stone);box("lab roof",[-24,4.3,42],[14,.5,11],rust);
 player=createPlayer();camera.lockedTarget=player;
 makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-8,1);makeMonster(-48,58,2);makeMonster(64,-48,0);makeMonster(-62,50,0);makeMonster(58,58,1);makeMonster(-58,-52,0);makeMonster(2,72,1);
@@ -487,6 +487,16 @@ async function loadWeaponModel(){
   weaponAnimations=instance.animationGroups||[];
  }catch(e){console.warn("Rifle model unavailable; hitscan weapon remains active",e)}
 }
+async function loadSafehouseScene(){
+ try{
+  const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32711/v1/","model.glb",scene);
+  const instance=container.instantiateModelsToScene(name=>"safehouse-extraction-pad-"+name,true);
+  safehouseAnchor=new BABYLON.TransformNode("safehouse extraction pad anchor",scene);safehouseAnchor.position.set(28,0,24);safehouseAnchor.scaling.set(.54,.54,.54);
+  for(const root of instance.rootNodes)root.parent=safehouseAnchor;
+  for(const mesh of safehouseFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
+  for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false}}
+ }catch(e){console.warn("Safehouse environment asset unavailable; fallback cabin retained",e)}
+}
 async function loadScavengerCamp(){
  try{
   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32713/v1/","model.glb",scene);
@@ -498,6 +508,6 @@ async function loadScavengerCamp(){
  }catch(e){console.warn("Scavenger camp asset unavailable; world marker remains",e)}
 }
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadScavengerCamp();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadScavengerCamp();loadSafehouseScene();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
