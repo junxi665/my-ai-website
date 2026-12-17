@@ -33,3 +33,9 @@
  #nub{left:26px;top:26px}
  .panel{inset:7%;padding:16px}
 }
+
+#tacticalMap{display:block;width:100%;max-height:48vh;object-fit:contain;background:#101b17;border:1px solid #627568;margin:12px 0}
+.map-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:10px;color:#c5d2c6}
+#mapCoords{font-variant-numeric:tabular-nums}
+#survivalPanel{max-width:680px;max-height:82vh;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(90vw,680px)}
+@media(max-height:430px){#survivalPanel{max-height:90vh;width:88vw}.panel h3{margin:4px 0}}
