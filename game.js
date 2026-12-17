@@ -13,8 +13,8 @@ const STORY_LOGS=[
 ];
 function mat(name,color,rough=.9,metal=0){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;m.metallic=metal;return m}
 function box(name,pos,scale,material){const m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);m.position.set(...pos);m.material=material;return m}
-function makeTree(x,z,s=1){const trunk=BABYLON.MeshBuilder.CreateCylinder("tree trunk",{height:5*s,diameterTop:.18*s,diameterBottom:.48*s},scene);trunk.position.set(x,2.5*s,z);trunk.material=wood;obstacles.push({x,z,r:.48*s});for(let i=0;i<3;i++){const c=BABYLON.MeshBuilder.CreateCylinder("canopy",{height:3.4*s,diameterTop:0,diameterBottom:3.1*s},scene);c.position.set(x,(4.1+i*1.1)*s,z);c.material=foliage;}}
-let groundMat,wood,foliage,stone,rust,cloth,intelMaterial;
+function makeTree(x,z,s=1){const root=new BABYLON.TransformNode("forest tree",scene);root.position.set(x,0,z);root.scaling.set(s,s,s);treeRoots.push({root,scale:s});const trunk=BABYLON.MeshBuilder.CreateCylinder("tree trunk",{height:5*s,diameterTop:.18*s,diameterBottom:.48*s},scene);trunk.parent=root;trunk.position.set(0,2.5*s,0);trunk.material=wood;obstacles.push({x,z,r:.48*s});for(let i=0;i<3;i++){const c=BABYLON.MeshBuilder.CreateCylinder("canopy",{height:3.4*s,diameterTop:0,diameterBottom:3.1*s},scene);c.parent=root;c.position.set(0,(4.1+i*1.1)*s,0);c.material=foliage;}}
+let groundMat,wood,foliage,stone,rust,cloth,intelMaterial;const treeRoots=[];
 function createPlayer(){const root=new BABYLON.TransformNode("survivor",scene);const body=BABYLON.MeshBuilder.CreateCapsule("body",{height:1.65,radius:.34},scene);body.parent=root;body.position.y=1;body.material=cloth;const head=BABYLON.MeshBuilder.CreateSphere("head",{diameter:.48,segments:16},scene);head.parent=root;head.position.y=2.02;head.material=wood;const pack=box("backpack",[0,0,0],[.58,.7,.3],rust);pack.parent=root;pack.position.set(0,1.15,.34);const legMat=stone;for(let x of [-.17,.17]){const leg=BABYLON.MeshBuilder.CreateCylinder("leg",{height:.75,diameter:.2},scene);leg.parent=root;leg.position.set(x,.42,0);leg.material=legMat}root.position.set(0,0,-7);return root}
 function makeMonster(x,z,type=0){const root=new BABYLON.TransformNode("stalker",scene);root.position.set(x,0,z);const skin=mat("wet infected hide "+Math.random(),type?"#333b35":"#4b5147",.42);const dark=mat("wound "+Math.random(),"#171c19",.8);const bone=mat("exposed bone "+Math.random(),"#888b78",.7);
 const torso=BABYLON.MeshBuilder.CreateCapsule("elongated torso",{height:2.25,radius:.52},scene);torso.parent=root;torso.position.y=1.48;torso.scaling.set(.8,1.05,.72);torso.material=skin;
@@ -488,6 +488,16 @@ async function upgradeZombieModels(){
  }
  notify("倖存者與三種感染體模型載入完成。");
 }
+async function upgradeForestModels(){
+ try{
+  const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32683/v1/","model.glb",scene);
+  for(let i=0;i<treeRoots.length;i++){
+   const item=treeRoots[i];item.root.getChildMeshes().forEach(m=>m.dispose());
+   const instance=container.instantiateModelsToScene(name=>"conifer-"+i+"-"+name,true);
+   const root=instance.rootNodes[0];if(root){root.parent=item.root;root.position.set(0,0,0);root.scaling.set(.62,.62,.62)}
+  }
+ }catch(e){console.warn("Forest conifer model unavailable; procedural trees retained",e)}
+}
 async function loadWeaponModel(){
  try{
   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32652/v1/","model.glb",scene);
@@ -518,6 +528,6 @@ async function loadScavengerCamp(){
  }catch(e){console.warn("Scavenger camp asset unavailable; world marker remains",e)}
 }
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();upgradeForestModels();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
