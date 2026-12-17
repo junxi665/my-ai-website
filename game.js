@@ -45,6 +45,66 @@ function createFloodlight(x,z){
  const head=box("floodlight housing",[x,7,z],[.8,.3,.55],rust);
  const lamp=new BABYLON.SpotLight("cold floodlight",new BABYLON.Vector3(x,6.8,z),new BABYLON.Vector3(.2,-1,.1),Math.PI/2.6,8,scene);lamp.intensity=.45;lamp.range=26;lamp.diffuse=new BABYLON.Color3(.7,.82,.75);
 }
+
+function buildWorldDetail(){
+ const concrete=mat("aged concrete detail","#4a514b",.96),metal=mat("oxidized steel","#38413d",.72,.35),glass=mat("dirty glass","#263b3a",.2,.12),puddle=mat("oil-water puddles","#263c3b",.18,.25);
+ puddle.alpha=.72;
+ // Broken road barriers, reflective posts and drainage channels.
+ for(let i=0;i<18;i++){
+  const x=-78+i*9;
+  const barrier=box("fractured highway barrier",[x,.48,5.1],[3.8,.9,.42],concrete);
+  barrier.rotation.y=(i%2?-.025:.025);
+  const stripe=box("faded barrier reflector",[x,.62,4.87],[.42,.24,.035],markingMaterial);
+  stripe.rotation.y=barrier.rotation.y;
+ }
+ // Roadside industrial wreckage and abandoned field equipment.
+ for(const [x,z,rot] of [[-18,-12,.4],[32,-16,-.8],[-55,8,.2],[62,30,-.4],[7,58,.9]]){
+  const drum=BABYLON.MeshBuilder.CreateCylinder("rusted fuel drum",{height:1.05,diameter:.66,tessellation:16},scene);
+  drum.position.set(x,.54,z);drum.rotation.z=(rot*.08);drum.material=rust;
+  for(let y of [.18,.88]){const ring=BABYLON.MeshBuilder.CreateTorus("drum seam",{diameter:.67,thickness:.035},scene);ring.parent=drum;ring.position.y=y;ring.material=metal}
+  const cap=BABYLON.MeshBuilder.CreateCylinder("drum cap",{height:.035,diameter:.16},scene);cap.parent=drum;cap.position.set(.16,.53,0);cap.material=metal;
+  obstacles.push({x,z,r:.48});
+ }
+ // Fallen trunks, roots and broken branches create readable silhouettes.
+ for(let i=0;i<22;i++){
+  const x=(Math.random()-.5)*145,z=(Math.random()-.5)*145;
+  if(Math.abs(x)<15&&Math.abs(z)<18)continue;
+  const length=2.4+Math.random()*3.8;
+  const log=BABYLON.MeshBuilder.CreateCylinder("fallen pine trunk",{height:length,diameter:.35+Math.random()*.2,tessellation:9},scene);
+  log.position.set(x,.28,z);log.rotation.z=Math.PI/2+(Math.random()-.5)*.25;log.rotation.y=Math.random()*Math.PI;log.material=wood;
+  if(i%3===0){const branch=BABYLON.MeshBuilder.CreateCylinder("broken branch",{height:1.5,diameter:.12,tessellation:7},scene);branch.parent=log;branch.position.set(.2,.35,.1);branch.rotation.z=.85;branch.material=wood}
+ }
+ // Shallow reflective puddles and patches of dead grass.
+ for(let i=0;i<34;i++){
+  const x=(Math.random()-.5)*155,z=(Math.random()-.5)*155;
+  if(Math.abs(x)<7&&Math.abs(z)<10)continue;
+  const disk=BABYLON.MeshBuilder.CreateDisc("rainwater puddle",{radius:.55+Math.random()*1.4,tessellation:18},scene);
+  disk.rotation.x=Math.PI/2;disk.position.set(x,.075,z);disk.scaling.y=.45+Math.random()*.45;disk.material=puddle;
+  if(i%2===0){
+   for(let j=0;j<3;j++){
+    const tuft=BABYLON.MeshBuilder.CreateCylinder("dead grass tuft",{height:.35+Math.random()*.4,diameterTop:.015,diameterBottom:.07,tessellation:5},scene);
+    tuft.position.set(x+(Math.random()-.5)*1.4,.2,z+(Math.random()-.5)*1.4);tuft.rotation.z=(Math.random()-.5)*.5;tuft.material=foliage;
+   }
+  }
+ }
+ // Utility poles, hanging cables and warning placards along the perimeter.
+ for(const [x,z] of [[-62,-18],[-34,-18],[-6,-18],[22,-18],[50,-18]]){
+  const pole=BABYLON.MeshBuilder.CreateCylinder("utility pole",{height:8,diameter:.2},scene);pole.position.set(x,4,z);pole.material=wood;
+  const arm=box("utility crossarm",[x,7.5,z],[2.2,.14,.16],wood);
+  for(const dx of [-.8,.8]){const ins=BABYLON.MeshBuilder.CreateCylinder("ceramic insulator",{height:.35,diameter:.18},scene);ins.position.set(x+dx,7.75,z);ins.material=glass}
+  const sign=box("quarantine warning sign",[x,2.8,z+.14],[1.1,.72,.08],rust);sign.rotation.y=.04;
+  box("warning sign panel",[x,2.8,z+.09],[.82,.42,.035],cloth);
+ }
+ // Ruined checkpoint floodlight housings and a collapsed watch post.
+ const checkpoint=box("checkpoint concrete plinth",[-25,.3,29],[7,.6,1.5],concrete);
+ const gatePost=box("collapsed checkpoint post",[-29,1.3,29],[.28,2.6,.28],metal);gatePost.rotation.z=.16;
+ const fallen=box("fallen checkpoint beam",[-27.5,2.2,29],[4.8,.18,.18],metal);fallen.rotation.z=.38;
+ for(const [x,z] of [[-30,30],[-22,30],[-30,34],[-22,34]]){
+  const lamp=BABYLON.MeshBuilder.CreateSphere("checkpoint signal lamp",{diameter:.18},scene);lamp.position.set(x,2.5,z);lamp.material=glass;
+ }
+}
+let markingMaterial;
+
 function buildSetDressing(){
  const asphalt=mat("wet asphalt","#202825",.96),mark=mat("faded road paint","#8a8e80");
  const road=box("abandoned highway",[0,.035,0],[180,.07,7.5],asphalt);
@@ -62,7 +122,7 @@ function buildSetDressing(){
 function buildWorld(){scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.38,.46,.43,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new BABYLON.Color3(.38,.46,.42);scene.collisionsEnabled=true;
 camera=new BABYLON.FollowCamera("follow",new BABYLON.Vector3(0,5,-12),scene);camera.radius=8;camera.heightOffset=3.2;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=12;camera.lowerRadiusLimit=5;camera.upperRadiusLimit=11;camera.attachControl(canvas,true);
 const hemi=new BABYLON.HemisphericLight("overcast",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.58;const sun=new BABYLON.DirectionalLight("weak sun",new BABYLON.Vector3(-.4,-1,.3),scene);sun.position.set(-30,55,-20);sun.intensity=.75;
-groundMat=mat("mud","#343c35");wood=mat("weathered wood","#555449");foliage=mat("wet pine","#26372e");stone=mat("concrete","#64675f");rust=mat("rusted metal","#665247",.75,.25);cloth=mat("survivor canvas","#333d39");
+groundMat=mat("mud","#343c35");wood=mat("weathered wood","#555449");foliage=mat("wet pine","#26372e");stone=mat("concrete","#64675f");rust=mat("rusted metal","#665247",.75,.25);cloth=mat("survivor canvas","#333d39");markingMaterial=mat("reflective hazard paint","#b6a57a",.65);
 const ground=BABYLON.MeshBuilder.CreateGround("terrain",{width:180,height:180,subdivisions:50},scene);ground.material=groundMat;ground.checkCollisions=true;
 for(let i=0;i<120;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<9&&Math.abs(z)<12)continue;makeTree(x,z,.7+Math.random()*.8)}
 // ruined roadside structures
@@ -70,6 +130,7 @@ for(let i=0;i<12;i++){let x=-35+i*7,z=17+Math.sin(i)*4;let b=box("ruined concret
 function darkMat(){return mat("window darkness","#101714")}
 for(let i=0;i<9;i++){let x=(Math.random()-.5)*60,z=10+Math.random()*60;box("road debris",[x,.3,z],[1.8,.4,.9],rust).rotation.y=Math.random()*2}
  buildSetDressing();
+ buildWorldDetail();
 // safehouse and research station
 const cabin=box("safehouse",[28,2,24],[9,4,8],wood);box("safehouse roof",[28,4.35,24],[10,.5,9],rust);box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());
 const lab=box("research station",[-24,2,42],[13,4.2,10],stone);box("lab roof",[-24,4.3,42],[14,.5,11],rust);
