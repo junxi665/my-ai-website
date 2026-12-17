@@ -1,0 +1,12 @@
+{
+  "name": "霧疫：失落邊境",
+  "short_name": "霧疫",
+  "description": "手機橫屏 3D 生存恐怖遊戲",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080d0c",
+  "theme_color": "#080d0c",
+  "icons": []
+}
