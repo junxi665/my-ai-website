@@ -138,7 +138,7 @@ function questCheck(){
  if(state.quest===1&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,24))<8){
   state.quest=2;state.hp=Math.min(100,state.hp+20);state.stamina=100;notify("安全屋已抵達。生命與體力恢復。新目標：調查西側研究站。");saveGame(true)
  }
- if(state.quest===2&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42))<10&&state.battery>=2&&state.parts>=3){
+ if(state.quest===2&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42))<10&&state.battery>=2&&state.parts>=3&&creatures.filter(c=>c.boss).every(c=>c.hp<=0)){
   state.quest=3;notify("研究站終端已啟動。感染源資料已回收。");saveGame(true);
   const v=el("victory");if(v)v.classList.remove("hidden");running=false;
  }
