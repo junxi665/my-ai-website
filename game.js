@@ -208,13 +208,13 @@ function loadGame(){
 function updateLandmarkVisibility(){
  if(!player)return;
  const campDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(48,0,48));if(!campLoadStarted&&campDistance<62*62){campLoadStarted=true;loadScavengerCamp()}
- const campShow=!!campAnchor&&campDistance<65*65;
+ const campShow=!!campAnchor&&campDistance<30*30;
  for(const mesh of campMeshes)mesh.isVisible=campShow;
  const safeDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(28,0,24));if(!safehouseLoadStarted&&safeDistance<35*35){safehouseLoadStarted=true;loadSafehouseScene()}
- const safeShow=!!safehouseAnchor&&safeDistance<72*72;
+ const safeShow=!!safehouseAnchor&&safeDistance<30*30;
  for(const mesh of safehouseMeshes)mesh.isVisible=safeShow;
  const labDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,42));if(!researchLoadStarted&&labDistance<48*48){researchLoadStarted=true;loadResearchLabModular()}
- const labShow=!!researchAnchor&&labDistance<70*70;for(const mesh of researchMeshes)mesh.isVisible=labShow;if(researchAnchor&&!researchDoorOpen&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,35))<13*13){const door=researchDoorAnimations.find(a=>/open/i.test(a.name));if(door)door.start(false);researchDoorOpen=true}
+ const labShow=!!researchAnchor&&labDistance<38*38;for(const mesh of researchMeshes)mesh.isVisible=labShow;if(researchAnchor&&!researchDoorOpen&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,35))<13*13){const door=researchDoorAnimations.find(a=>/open/i.test(a.name));if(door)door.start(false);researchDoorOpen=true}
 }
 
 
