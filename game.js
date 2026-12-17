@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,frontierShadow=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],researchAnchor=null,researchFallbackMeshes=[],researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false,researchLoadStarted=false;
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,weaponReloading=false,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,frontierShadow=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],researchAnchor=null,researchFallbackMeshes=[],researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false,researchLoadStarted=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const STORY_LOGS=[
@@ -181,10 +181,10 @@ function animateWeaponShot(){
  if(back){back.stop();back.start(false);setTimeout(()=>{if(forward){forward.stop();forward.start(false)}},75)}
 }
 function reloadWeapon(){
- if(!running||dead)return;
+ if(!running||dead||weaponReloading)return;
  if(state.magazine>=12){notify("彈匣已滿");return}
  if(state.ammo<=0){notify("沒有備用彈藥");return}
- const amount=Math.min(12-state.magazine,state.ammo);state.magazine+=amount;state.ammo-=amount;animateWeaponReload();
+ const amount=Math.min(12-state.magazine,state.ammo);state.magazine+=amount;state.ammo-=amount;weaponReloading=true;setTimeout(()=>weaponReloading=false,650);animateWeaponReload();
  sound("craft");notify("裝填完成："+amount+" 發");renderHud();saveGame(true);
 }
 
@@ -273,7 +273,7 @@ function finishCampaign(){
 function fireWeapon(){
  if(!running||dead||state.quest===3)return;
  const now=performance.now();if(now-lastAttackAt<430)return;
- if(state.magazine<=0){notify("彈匣已空：按 R 或點擊裝填");return}
+ if(weaponReloading){notify("裝填中…");return}if(state.magazine<=0){notify("彈匣已空：按 R 或點擊裝填");return}
  lastAttackAt=now;state.magazine--;state.shots++;
  let target=null,best=34;
  const origin=player.position.add(new BABYLON.Vector3(0,1.5,0));
