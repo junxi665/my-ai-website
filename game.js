@@ -300,7 +300,7 @@ function sound(kind){
 }
 function addPauseMenu(){
  const menu=document.createElement("div");menu.id="pauseMenu";menu.className="overlay hidden";
- menu.innerHTML='<h2>暫停</h2><p>隔離區狀態已暫停。\n感染體模型：Vinish.Dev「Zombie Walker」CC BY 4.0。</p><div class="pause-actions"><button id="resumeBtn">繼續遊戲</button><button id="saveBtn">立即儲存</button><button id="soundBtn">音效：開啟</button><button id="quitBtn">返回標題</button></div>';
+ menu.innerHTML='<h2>暫停</h2><p>隔離區狀態已暫停。\n角色：Vinish.Dev「Man with Backpack」；感染體：「Zombie Walker」與「Zombie Brute」，CC BY 4.0。</p><div class="pause-actions"><button id="resumeBtn">繼續遊戲</button><button id="saveBtn">立即儲存</button><button id="soundBtn">音效：開啟</button><button id="quitBtn">返回標題</button></div>';
  el("game").appendChild(menu);
  el("resumeBtn").onclick=()=>{paused=false;running=true;menu.classList.add("hidden")};
  el("saveBtn").onclick=()=>{saveGame(true);notify("進度已儲存")};
