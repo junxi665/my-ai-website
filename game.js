@@ -2,7 +2,7 @@
 "use strict";
 const canvas=document.getElementById("renderCanvas"), engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
 let scene,camera,player,playerAnimations=[],creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false;
-const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,day:450,near:null,attack:0};
+const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 function mat(name,color,rough=.9,metal=0){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;m.metallic=metal;return m}
 function box(name,pos,scale,material){const m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);m.position.set(...pos);m.material=material;return m}
@@ -230,19 +230,19 @@ function update(dt){
 function interact(){
  if(!state.near){notify("附近沒有可拾取的物資");return}
  if(state.near.kind==="loot"){const l=state.near.obj;l.taken=true;l.root.getChildMeshes().forEach(m=>m.dispose());l.root.dispose();
-  const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++};(pool[l.type]||pool.parts)();
+  const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++,ammo:()=>state.ammo+=8};(pool[l.type]||pool.parts)();
   notify("已收集："+({bandage:"繃帶",battery:"電池",parts:"機械零件",food:"口糧",water:"飲用水",wood:"木材"}[l.type]||"物資"));state.near=null;renderHud();saveGame(true)}
  else if(state.near.kind==="monster")attack();
 }
 function hide(){if(!running)return;hidden=!hidden;notify(hidden?"你壓低身體躲入陰影。":"你離開了藏身位置。")}
 function injectSurvivalUI(){
  const hud=el("hud"),panel=document.createElement("div");panel.id="survivalPanel";panel.className="panel hidden";
- panel.innerHTML='<button id="closeSurvival">關閉</button><h3>生存背包</h3><div class="survival-grid"><div><b>食物</b><span id="foodCount">0</span></div><div><b>飲水</b><span id="waterCount">0</span></div><div><b>藥品</b><span id="medCount">0</span></div><div><b>彈藥</b><span id="ammoCount">12</span></div><div><b>木材</b><span id="woodCount">0</span></div><div><b>零件</b><span id="partCount">0</span></div></div><div class="craft-row"><button id="eatBtn">食用口糧</button><button id="drinkBtn">飲用淨水</button><button id="healBtn">使用急救包</button><button id="craftBtn">製作急救包（零件×3）</button></div><p id="craftHint">探索物資箱，維持生命、飢餓與口渴指標。</p>';
+ panel.innerHTML='<button id="closeSurvival">關閉</button><h3>生存背包</h3><div class="survival-grid"><div><b>食物</b><span id="foodCount">0</span></div><div><b>飲水</b><span id="waterCount">0</span></div><div><b>藥品</b><span id="medCount">0</span></div><div><b>彈藥</b><span id="ammoCount">12</span></div><div><b>木材</b><span id="woodCount">0</span></div><div><b>零件</b><span id="partCount">0</span></div></div><div class="craft-row"><button id="eatBtn">食用口糧</button><button id="drinkBtn">飲用淨水</button><button id="healBtn">使用急救包</button><button id="bandageBtn">使用繃帶</button><button id="craftAmmoBtn">製作彈藥（零件×2、木材×1）</button><button id="craftBtn">製作急救包（零件×3）</button></div><p id="craftHint">探索物資箱，維持生命、飢餓與口渴指標。</p>';
  hud.appendChild(panel);el("inventory").insertAdjacentHTML("beforeend",'<button id="bagBtn" class="bag-button">背包</button>');
  document.querySelector(".stats").insertAdjacentHTML("beforeend",'<div><label>飢餓</label><div class="meter hunger"><i id="hunger"></i></div></div><div><label>口渴</label><div class="meter thirst"><i id="thirst"></i></div></div>');
  el("bagBtn").onclick=()=>panel.classList.remove("hidden");el("closeSurvival").onclick=()=>panel.classList.add("hidden");
  el("eatBtn").onclick=()=>consume("food","hunger",38,"你吃下了口糧。");el("drinkBtn").onclick=()=>consume("water","thirst",42,"你喝下了乾淨的水。");
- el("healBtn").onclick=()=>{if(state.medkits<1){notify("沒有急救包");return}state.medkits--;state.hp=Math.min(100,state.hp+45);notify("生命恢復 45 點");renderHud();saveGame(true)};el("bandageBtn").onclick=()=>{if(state.bandage<1){notify("沒有繃帶");return}state.bandage--;state.hp=Math.min(100,state.hp+22);state.inf=Math.max(0,state.inf-8);notify("繃帶包紮完成：生命 +22，感染 -8");renderHud();saveGame(true)};el("craftAmmoBtn").onclick=()=>{if(state.parts<2||state.wood<1){notify("材料不足：需要零件×2、木材×1");return}state.parts-=2;state.wood--;state.ammo+=8;notify("彈藥製作完成：+8");renderHud();saveGame(true)};
+ el("bandageBtn").onclick=()=>{if(state.bandage<1){notify("沒有繃帶");return}state.bandage--;state.hp=Math.min(100,state.hp+22);state.inf=Math.max(0,state.inf-8);notify("繃帶包紮完成：生命 +22，感染 -8");renderHud();saveGame(true)};el("craftAmmoBtn").onclick=()=>{if(state.parts<2||state.wood<1){notify("材料不足：需要零件×2、木材×1");return}state.parts-=2;state.wood--;state.ammo+=8;notify("彈藥製作完成：+8");renderHud();saveGame(true)};el("healBtn").onclick=()=>{if(state.medkits<1){notify("沒有急救包");return}state.medkits--;state.hp=Math.min(100,state.hp+45);notify("生命恢復 45 點");renderHud();saveGame(true)};el("bandageBtn").onclick=()=>{if(state.bandage<1){notify("沒有繃帶");return}state.bandage--;state.hp=Math.min(100,state.hp+22);state.inf=Math.max(0,state.inf-8);notify("繃帶包紮完成：生命 +22，感染 -8");renderHud();saveGame(true)};el("craftAmmoBtn").onclick=()=>{if(state.parts<2||state.wood<1){notify("材料不足：需要零件×2、木材×1");return}state.parts-=2;state.wood--;state.ammo+=8;notify("彈藥製作完成：+8");renderHud();saveGame(true)};
  el("craftBtn").onclick=()=>{if(state.parts<3){notify("零件不足，需要 3 個零件");return}state.parts-=3;state.medkits++;notify("製作完成：急救包 ×1");renderHud();saveGame(true)};
 }
 function consume(item,meter,amount,message){if(state[item]<1){notify(item==="food"?"沒有食物":"沒有飲水");return}state[item]--;state[meter]=Math.min(100,state[meter]+amount);notify(message);renderHud();saveGame(true)}
