@@ -13,6 +13,14 @@ const STORY_LOGS=[
 ];
 function mat(name,color,rough=.9,metal=0){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;m.metallic=metal;return m}
 function box(name,pos,scale,material){const m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);m.position.set(...pos);m.material=material;return m}
+function makeSurfaceTexture(name,base,tones,repeatU=1,repeatV=1,cracks=false){
+ const tex=new BABYLON.DynamicTexture(name,{width:512,height:512},scene,false),ctx=tex.getContext();
+ ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ for(let i=0;i<7800;i++){const tone=tones[Math.floor(Math.random()*tones.length)];ctx.globalAlpha=.12+Math.random()*.22;ctx.fillStyle=tone;const w=1+Math.random()*4,h=1+Math.random()*4;ctx.fillRect(Math.random()*512,Math.random()*512,w,h)}
+ for(let i=0;i<150;i++){const tone=tones[Math.floor(Math.random()*tones.length)];ctx.globalAlpha=.12;ctx.fillStyle=tone;ctx.beginPath();ctx.ellipse(Math.random()*512,Math.random()*512,5+Math.random()*24,3+Math.random()*14,Math.random()*Math.PI,0,Math.PI*2);ctx.fill()}
+ if(cracks){ctx.globalAlpha=.16;ctx.strokeStyle=tones[0];ctx.lineWidth=1;for(let i=0;i<45;i++){let x=Math.random()*512,y=Math.random()*512;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<3;j++){x+=(Math.random()-.5)*34;y+=(Math.random()-.5)*24;ctx.lineTo(x,y)}ctx.stroke()}}
+ ctx.globalAlpha=1;tex.update(false);tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;tex.uScale=repeatU;tex.vScale=repeatV;return tex;
+}
 function makeTree(x,z,s=1){const root=new BABYLON.TransformNode("forest tree",scene);root.position.set(x,0,z);root.scaling.set(s,s,s);treeRoots.push({root,scale:s});const trunk=BABYLON.MeshBuilder.CreateCylinder("tree trunk",{height:5*s,diameterTop:.18*s,diameterBottom:.48*s},scene);trunk.parent=root;trunk.position.set(0,2.5*s,0);trunk.material=wood;obstacles.push({x,z,r:.48*s});for(let i=0;i<3;i++){const c=BABYLON.MeshBuilder.CreateCylinder("canopy",{height:3.4*s,diameterTop:0,diameterBottom:3.1*s},scene);c.parent=root;c.position.set(0,(4.1+i*1.1)*s,0);c.material=foliage;}}
 let groundMat,wood,foliage,stone,rust,cloth,intelMaterial;const treeRoots=[];
 function createPlayer(){const root=new BABYLON.TransformNode("survivor",scene);const body=BABYLON.MeshBuilder.CreateCapsule("body",{height:1.65,radius:.34},scene);body.parent=root;body.position.y=1;body.material=cloth;const head=BABYLON.MeshBuilder.CreateSphere("head",{diameter:.48,segments:16},scene);head.parent=root;head.position.y=2.02;head.material=wood;const pack=box("backpack",[0,0,0],[.58,.7,.3],rust);pack.parent=root;pack.position.set(0,1.15,.34);const legMat=stone;for(let x of [-.17,.17]){const leg=BABYLON.MeshBuilder.CreateCylinder("leg",{height:.75,diameter:.2},scene);leg.parent=root;leg.position.set(x,.42,0);leg.material=legMat}root.position.set(0,0,-7);return root}
@@ -111,7 +119,7 @@ function buildWorldDetail(){
 let markingMaterial;
 
 function buildSetDressing(){
- const asphalt=mat("wet asphalt","#202825",.96),mark=mat("faded road paint","#8a8e80");
+ const asphalt=mat("wet asphalt","#202825",.96),mark=mat("faded road paint","#8a8e80");asphalt.diffuseTexture=makeSurfaceTexture("asphalt microtexture","#252b29",["#49504c","#151a18","#65706a"],24,1,true);asphalt.diffuseColor=new BABYLON.Color3(1,1,1);
  const road=box("abandoned highway",[0,.035,0],[180,.07,7.5],asphalt);
  for(let x=-82;x<85;x+=12)box("broken road centre line",[x,.08,0],[5,.025,.12],mark);
  createWreck(-8,5);createWreck(48,-8);
@@ -139,7 +147,7 @@ try{
  lightningLight=new BABYLON.PointLight("distant storm flash",new BABYLON.Vector3(0,26,0),scene);lightningLight.diffuse=new BABYLON.Color3(.72,.82,1);lightningLight.intensity=0;lightningLight.range=120;
 }catch(weatherError){console.warn("Weather effects unavailable",weatherError)}
 
-groundMat=mat("mud","#343c35");wood=mat("weathered wood","#555449");foliage=mat("wet pine","#26372e");stone=mat("concrete","#64675f");rust=mat("rusted metal","#665247",.75,.25);cloth=mat("survivor canvas","#333d39");markingMaterial=mat("reflective hazard paint","#b6a57a",.65);intelMaterial=mat("encrypted archive glow","#4c9da2",.3,.25);intelMaterial.emissiveColor=new BABYLON.Color3(.05,.48,.58);
+groundMat=mat("mud","#343c35");groundMat.diffuseTexture=makeSurfaceTexture("mud and gravel texture","#343b34",["#56604f","#202822","#747362","#414940"],12,12,true);groundMat.diffuseColor=new BABYLON.Color3(1,1,1);wood=mat("weathered wood","#555449");foliage=mat("wet pine","#26372e");stone=mat("concrete","#64675f");rust=mat("rusted metal","#665247",.75,.25);cloth=mat("survivor canvas","#333d39");markingMaterial=mat("reflective hazard paint","#b6a57a",.65);intelMaterial=mat("encrypted archive glow","#4c9da2",.3,.25);intelMaterial.emissiveColor=new BABYLON.Color3(.05,.48,.58);
 const ground=BABYLON.MeshBuilder.CreateGround("terrain",{width:180,height:180,subdivisions:50},scene);ground.material=groundMat;ground.checkCollisions=true;
 for(let i=0;i<120;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.abs(x)<9&&Math.abs(z)<12)continue;makeTree(x,z,.7+Math.random()*.8)}
 // ruined roadside structures
