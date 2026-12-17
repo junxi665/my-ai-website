@@ -24,7 +24,7 @@ Keyboard: Shift sprint; E interact; Space melee; F fire; R reload; H hide; Q dod
 2. Reach the eastern safehouse.
 3. Find at least 2 batteries and 3 mechanical parts, then reach the western research station.
 
-Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-specific attack pressure. Dynamic weather cycles through clear conditions, rain and electrical storms; lighting and fog respond to the day-night cycle. The campaign includes a functioning scavenger trading post, three recoverable research records, a tactical map, an alternate story ending, skill progression, crafting and persistent local saves.
+Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-specific attack pressure. Dynamic weather cycles through clear conditions, rain and electrical storms; lighting and fog respond to the day-night cycle. The campaign includes a functioning scavenger trading post, a resource-powered water purifier, three recoverable research records, a tactical map, an alternate story ending, skill progression, crafting and persistent local saves.
 
 ## Asset credits
 - Babylon.js engine and glTF loader: Babylon.js project.
@@ -34,6 +34,7 @@ Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-sp
 - Modular research station walls, doors, windows and roof: 3DAssets.dev, FPS Survival Forest Outpost building kit, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Forest conifer model: 3DAssets.dev, Tall Conifer 14 m, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Safehouse environment: 3DAssets.dev, Extraction Pad Clearing, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
+- Safehouse water purifier: 3DAssets.dev, Water Purifier Still, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Scavenger outpost environment: 3DAssets.dev, Roadside Landing and Cache, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Improvised Scrap Rifle: 3DAssets.dev, FPS Survival Forest Outpost weapon asset, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - The 3DAssets.dev models are AI-assisted authored assets; the CC0 licence permits commercial use and modification.
