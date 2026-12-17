@@ -230,12 +230,12 @@ function updateLandmarkVisibility(){
 
 
 function attack(){
- if(!running||dead)return;const now=performance.now();if(now-lastAttackAt<650)return;if(state.stamina<7){notify("體力不足，無法攻擊");return}lastAttackAt=now;state.stamina=Math.max(0,state.stamina-7);
+ if(!running||dead)return;const now=performance.now();if(now-lastAttackAt<650)return;if(state.stamina<7){notify("體力不足，無法攻擊");return}lastAttackAt=now;state.stamina=Math.max(0,state.stamina-Math.max(3,7-state.perkStamina*.8));
  let target=null,dist=2.8;for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);if(d<dist){dist=d;target=c}}
  if(target){sound("hit");target.hp-=1+state.perkDamage*.35;target.stagger=Math.max(target.stagger||0,.22);target.root.scaling.set(.9,.94,.9);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},120);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts+=target.boss?3:1;if(target.boss){state.battery++;state.medkits++}state.score+=100;state.kills++;awardXP(target.boss?260:45,"melee kill");notify("感染體已被擊倒：+100 分")}else notify("攻擊命中！感染體仍有威脅")}else notify("距離太遠，攻擊落空");renderHud();
 }
 
-function dodge(){if(!running||dead||dodgeCooldown>0||state.stamina<18)return;const forward=new BABYLON.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.addInPlace(forward.scale(-2.8));state.stamina-=18;invulnerableUntil=performance.now()+520;dodgeCooldown=1.15;sound("dodge");notify("快速翻滾：短暫無敵")}
+function dodge(){const cost=Math.max(10,18-state.perkStamina*1.6);if(!running||dead||dodgeCooldown>0||state.stamina<cost)return;const forward=new BABYLON.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.addInPlace(forward.scale(-2.8));state.stamina-=cost;invulnerableUntil=performance.now()+520;dodgeCooldown=1.15;sound("dodge");notify("快速翻滾：短暫無敵")}
 function toggleFlashlight(){if(!running)return;flashlightOn=!flashlightOn;if(flashlight)flashlight.intensity=flashlightOn?2.1:0;el("lightBtn").textContent=flashlightOn?"關閉手電筒":"手電筒";sound("pickup");}
 
 
@@ -300,7 +300,7 @@ function update(dt){
  const right=new BABYLON.Vector3(forward.z,0,-forward.x);
  const keyX=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);const keyY=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let move=forward.scale(input.y+keyY).add(right.scale(input.x+keyX));if(move.length()>1)move.normalize();
  const sprint=keys.run&&state.stamina>1&&move.length()>.1,speed=sprint?6.1:3.15;
- if(sprint)state.stamina=Math.max(0,state.stamina-21*dt);else state.stamina=Math.min(100,state.stamina+10*dt);
+ const staminaDrain=21*(1-state.perkStamina*.12),staminaRegen=10+state.perkStamina*2.5;if(sprint)state.stamina=Math.max(0,state.stamina-staminaDrain*dt);else state.stamina=Math.min(100,state.stamina+staminaRegen*dt);
  const next=player.position.add(move.scale(speed*dt));
  const blocked=[[28,24,5.2,4.8]];if(!researchDoorOpen)blocked.push([-24,42,7.8,6.8]);
  let canMove=true;for(const b of blocked){if(Math.abs(next.x-b[0])<b[2]&&Math.abs(next.z-b[1])<b[3])canMove=false}
