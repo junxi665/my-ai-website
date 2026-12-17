@@ -19,3 +19,17 @@
 #victory button{pointer-events:auto}
 .actions{flex-wrap:wrap;justify-content:flex-end;max-width:55vw}
 @media(max-height:430px){.actions{gap:5px}.controls button{min-width:48px;padding:7px 8px;font-size:9px}}
+
+#gameover button{pointer-events:auto}
+#gameover{pointer-events:auto}
+#mapPanel{max-height:78vh;overflow:auto}
+@media(max-width:700px) and (orientation:landscape){
+ .topline{left:12px;right:12px}
+ .stats{left:12px;width:min(180px,30vw)}
+ #objective{left:12px;max-width:55vw;font-size:10px}
+ #inventory{right:12px;top:58px;max-width:44vw}
+ .controls{left:12px;right:12px;bottom:12px}
+ #stick{width:94px;height:94px}
+ #nub{left:26px;top:26px}
+ .panel{inset:7%;padding:16px}
+}
