@@ -210,7 +210,10 @@ function fireWeapon(){
 function renderHud(){
  for(const [id,v] of [["hp",state.hp],["stamina",state.stamina],["infection",state.inf],["hunger",state.hunger],["thirst",state.thirst]]){const n=el(id);if(n)n.style.width=Math.max(0,Math.min(100,v))+"%"}
  const items=el("items");if(items)items.textContent="繃帶 "+state.bandage+" · 電池 "+state.battery+" · 零件 "+state.parts+" · 彈藥 "+state.ammo;
- for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts]]){const n=el(id);if(n)n.textContent=v}
+ for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts],["filterCount",state.filters],["flareCount",state.flares]]){const n=el(id);if(n)n.textContent=v}
+ const use=el("useBtn");if(use){use.textContent=state.near?.kind==="radio"?"修復中繼站":state.near?.kind==="monster"?"近距離攻擊":state.near?.kind==="loot"?"拾取物資":"互動";use.disabled=!state.near;use.style.opacity=state.near?"1":".62"}
+ const hp=el("hp");if(hp)hp.style.background=state.hp<30?"#c75f57":"";
+ const infection=el("infection");if(infection)infection.style.background=state.inf>75?"#c75f57":"";
 }
 function update(dt){
  if(!running||dead)return;
