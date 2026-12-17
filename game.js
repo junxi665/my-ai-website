@@ -170,11 +170,21 @@ const campSign=box("scavenger camp marker",[48,1.1,37],[1.1,2.2,.12],rust);campB
 }
 
 function renderJournal(){const host=el("journalEntries");if(!host)return;host.innerHTML=state.journal.length?state.journal.map((entry,i)=>"<article><b>檔案 "+String(i+1).padStart(2,"0")+"</b><p>"+entry+"</p></article>").join(""):"<p>尚未回收研究檔案。探索隔離區內發出微弱藍光的補給箱。</p>"}
+function weaponAnimation(name){return weaponAnimations.find(a=>a.name.toLowerCase().includes(name))}
+function animateWeaponReload(){
+ const magOut=weaponAnimation("magazine-open"),magIn=weaponAnimation("magazine-close"),boltBack=weaponAnimation("bolt-open"),boltForward=weaponAnimation("bolt-close");
+ const play=g=>{if(g){g.stop();g.start(false)}};
+ play(magOut);setTimeout(()=>{play(magIn);play(boltBack)},260);setTimeout(()=>play(boltForward),520);
+}
+function animateWeaponShot(){
+ const back=weaponAnimation("bolt-open"),forward=weaponAnimation("bolt-close");
+ if(back){back.stop();back.start(false);setTimeout(()=>{if(forward){forward.stop();forward.start(false)}},75)}
+}
 function reloadWeapon(){
  if(!running||dead)return;
  if(state.magazine>=12){notify("彈匣已滿");return}
  if(state.ammo<=0){notify("沒有備用彈藥");return}
- const amount=Math.min(12-state.magazine,state.ammo);state.magazine+=amount;state.ammo-=amount;
+ const amount=Math.min(12-state.magazine,state.ammo);state.magazine+=amount;state.ammo-=amount;animateWeaponReload();
  sound("craft");notify("裝填完成："+amount+" 發");renderHud();saveGame(true);
 }
 
@@ -269,7 +279,7 @@ function fireWeapon(){
  const origin=player.position.add(new BABYLON.Vector3(0,1.5,0));
  const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));
  for(const c of creatures){if(c.hp<=0)continue;const delta=c.root.position.add(new BABYLON.Vector3(0,1.4,0)).subtract(origin);const d=delta.length();if(d>best)continue;delta.normalize();const dot=BABYLON.Vector3.Dot(forward,delta);if(dot>.91){best=d;target=c}}
- const tracerEnd=target?target.root.position.add(new BABYLON.Vector3(0,1.4,0)):origin.add(forward.scale(34));const tracer=BABYLON.MeshBuilder.CreateLines("rifle tracer",{points:[origin,tracerEnd]},scene);tracer.color=new BABYLON.Color3(1,.68,.32);tracer.isPickable=false;setTimeout(()=>tracer.dispose(),75);sound("shot");if(weaponFlash){weaponFlash.intensity=3.2;setTimeout(()=>{if(weaponFlash)weaponFlash.intensity=0},55)}
+ const tracerEnd=target?target.root.position.add(new BABYLON.Vector3(0,1.4,0)):origin.add(forward.scale(34));const tracer=BABYLON.MeshBuilder.CreateLines("rifle tracer",{points:[origin,tracerEnd]},scene);tracer.color=new BABYLON.Color3(1,.68,.32);tracer.isPickable=false;setTimeout(()=>tracer.dispose(),75);sound("shot");animateWeaponShot();if(weaponFlash){weaponFlash.intensity=3.2;setTimeout(()=>{if(weaponFlash)weaponFlash.intensity=0},55)}
  if(target){target.hp-=2+state.perkDamage*.55;target.stagger=Math.max(target.stagger||0,.16);target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts+=target.boss?3:1;if(target.boss){state.battery++;state.medkits++}state.score+=150;state.kills++;awardXP(target.boss?300:55,"ranged kill");notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
  else notify("槍聲在霧中迴盪，未命中目標。");
  renderHud();saveGame(true);
