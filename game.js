@@ -422,9 +422,9 @@ async function upgradeZombieModels(){
   playerAnimations=p.animationGroups||[];playAnim(playerAnimations,"Idle");
  }catch(err){console.warn("Survivor model unavailable; fallback retained",err)}
  const jobs=[
-  {type:0,url:"https://cdn.3dassets.dev/assets/32707/v1/model.glb",name:"infected-runner",scale:1.08},
+  {type:0,url:"https://vinish-models.pages.dev/zombies/zombie-walker.glb",name:"infected-walker",scale:1},
   {type:1,url:"https://cdn.3dassets.dev/assets/32706/v1/model.glb",name:"infected-bloated",scale:1.04},
-  {type:2,url:"https://cdn.3dassets.dev/assets/32708/v1/model.glb",name:"forest-stalker",scale:1.12}
+  {type:2,url:"https://vinish-models.pages.dev/zombies/zombie-brute.glb",name:"infected-brute",scale:1.08}
  ];
  for(const job of jobs){
   try{
