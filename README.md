@@ -36,6 +36,7 @@ Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-sp
 - Safehouse environment: 3DAssets.dev, Extraction Pad Clearing, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Safehouse water purifier: 3DAssets.dev, Water Purifier Still, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Scavenger outpost environment: 3DAssets.dev, Roadside Landing and Cache, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
+- Derelict Logging Truck: 3DAssets.dev, animated Logging Truck, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Improvised Scrap Rifle: 3DAssets.dev, FPS Survival Forest Outpost weapon asset, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - The 3DAssets.dev models are AI-assisted authored assets; the CC0 licence permits commercial use and modification.
 - Original project assets: app icon, interface, tactical map, procedural fallback props and world-detail meshes.
