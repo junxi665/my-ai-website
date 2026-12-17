@@ -49,7 +49,7 @@ window.addEventListener("unhandledrejection",e=>{
    "https://unpkg.com/@babylonjs/loaders@7.54.3/babylonjs.loaders.min.js"
   ],"外部 3D 模型載入器").catch(err=>console.warn("Optional model loader unavailable; using procedural fallback models.",err));
 setStatus("正在建立 3D 世界…");
-  await loadScript("./game.js",20000);
+  await loadScript("./game.js?v=20261218-bootfix1",30000);
  }catch(e){console.error(e);showFailure(e.message+"。")}
 })();
 })();
