@@ -77,3 +77,10 @@
 #survivalPanel{max-height:88vh;overflow-y:auto;overscroll-behavior:contain}
 #survivalPanel .survival-grid{margin:14px 0}
 @media(max-width:700px) and (orientation:landscape){.skill-panel{padding:9px;margin-top:8px}.skill-panel button{min-height:32px;padding:6px;font-size:9px}}
+
+.journal-panel{margin-top:12px;padding:14px;border:1px solid #66807266;background:linear-gradient(135deg,#101d18,#080e0c);max-height:38vh;overflow:auto}
+.journal-panel>button{float:right}
+.journal-panel h4{margin:2px 0 14px;color:#d6e0d5;letter-spacing:.16em}
+.journal-panel article{padding:12px 0;border-top:1px solid #75877933}
+.journal-panel article b{font-size:10px;color:#8fc3a0;letter-spacing:.18em}
+.journal-panel article p,.journal-panel>p{margin:8px 0 0;color:#c3cec4;font-size:12px;line-height:1.85}
