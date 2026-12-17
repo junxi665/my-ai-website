@@ -95,3 +95,6 @@
 .boss-hud.enraged{border-color:#ed594f;background:#1b0909ee}
 .boss-hud.enraged i{background:#f04d42}
 @media(max-width:700px) and (orientation:landscape){.boss-hud{top:58px;width:min(230px,40vw)}}
+
+.ending-choices{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.ending-choices button{min-width:150px}
