@@ -149,7 +149,7 @@ for(let i=0;i<9;i++){let x=(Math.random()-.5)*60,z=10+Math.random()*60;box("road
  buildSetDressing();
  buildWorldDetail();
 // safehouse and research station
-const cabin=box("safehouse",[28,2,24],[9,4,8],wood);box("safehouse roof",[28,4.35,24],[10,.5,9],rust);box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());
+const cabin=box("safehouse",[28,2,24],[9,4,8],wood);box("safehouse roof",[28,4.35,24],[10,.5,9],rust);box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());const safeLamp=new BABYLON.PointLight("safehouse porch lamp",new BABYLON.Vector3(28,2.4,19),scene);safeLamp.diffuse=new BABYLON.Color3(.9,.68,.34);safeLamp.intensity=.55;safeLamp.range=9;
 const lab=box("research station",[-24,2,42],[13,4.2,10],stone);box("lab roof",[-24,4.3,42],[14,.5,11],rust);
 player=createPlayer();camera.lockedTarget=player;
 makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-8,1);makeMonster(-48,58,2);makeMonster(64,-48,0);makeMonster(-62,50,0);makeMonster(58,58,1);makeMonster(-58,-52,0);makeMonster(2,72,1);
@@ -238,6 +238,8 @@ function update(dt){
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
  if(!state.radioDone){const rd=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(16,0,-28));if(rd<3.2&&rd<nearest){nearest=rd;state.near={kind:"radio"}}}
  const campDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(48,0,37));if(campDistance<3.4&&campDistance<nearest){nearest=campDistance;state.near={kind:"trader"}}
+ const safeDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,19));if(safeDistance<5.4&&safeDistance<nearest){nearest=safeDistance;state.near={kind:"safehouse"}}
+ const terminalDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42));if(state.quest===2&&terminalDistance<9.5&&terminalDistance<nearest){nearest=terminalDistance;state.near={kind:"terminal"}}
  state.day=(state.day+dt*1.15)%1440;
  const h=Math.floor(state.day/60),m=Math.floor(state.day%60);el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
  const night=h<6||h>19;scene.fogDensity=night?.022:.012;scene.fogColor=night?new BABYLON.Color3(.1,.14,.15):new BABYLON.Color3(.38,.46,.42);
@@ -279,14 +281,19 @@ function updateAtmosphere(dt,h){
 
 function questCheck(){
  const foodWater=state.food>=2&&state.water>=2;
- if(state.quest===0&&foodWater){state.quest=1;awardXP(80,"supply objective");notify("任務更新：補給已足夠。前往東側安全屋。");saveGame(true)}
+ if(state.quest===0&&foodWater){state.quest=1;awardXP(80,"supply objective");notify("補給已足夠。前往東側安全屋。");saveGame(true)}
  if(state.quest===1&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,24))<8){
   state.quest=2;awardXP(120,"safehouse reached");state.hp=Math.min(100,state.hp+20);state.stamina=100;notify("安全屋已抵達。生命與體力恢復。新目標：調查西側研究站。");saveGame(true)
  }
- if(state.quest===2&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42))<10&&state.battery>=2&&state.parts>=3&&creatures.filter(c=>c.boss).every(c=>c.hp<=0)){
-  state.quest=3;awardXP(250,"campaign complete");notify("研究站終端已啟動。感染源資料已回收。");saveGame(true);
-  const v=el("victory");if(v){const p=v.querySelector("p");if(p)p.textContent=state.intel>=3?"三份研究檔案已完整回收。你揭開了感染源頭與撤離背叛的真相，但隔離區之外仍有訊號回應。":"你成功回收研究站資料。仍有研究檔案散落在隔離區，真相尚未完整。";v.classList.remove("hidden")}running=false;
- }
+}
+function finishCampaign(){
+ if(state.quest!==2)return;
+ const bossAlive=creatures.some(c=>c.boss&&c.hp>0);
+ if(BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42))>10){notify("距離研究站終端太遠。");return}
+ if(state.battery<2||state.parts<3){notify("終端啟動失敗：需要電池×2與零件×3。");return}
+ if(bossAlive){notify("重型感染體仍在活動。先清除研究站守衛。");return}
+ state.quest=3;awardXP(250,"campaign complete");saveGame(true);
+ const v=el("victory");if(v){const p=v.querySelector("p");if(p)p.textContent=state.intel>=3?"三份研究檔案已完整回收。你揭開了感染源頭與撤離背叛的真相，但隔離區之外仍有訊號回應。":"你成功回收研究站資料。仍有研究檔案散落在隔離區，真相尚未完整。";v.classList.remove("hidden")}running=false;
 }
 function fireWeapon(){
  if(!running||dead||state.quest===3)return;
@@ -305,7 +312,7 @@ function renderHud(){
  for(const [id,v] of [["hp",state.hp],["stamina",state.stamina],["infection",state.inf],["hunger",state.hunger],["thirst",state.thirst]]){const n=el(id);if(n)n.style.width=Math.max(0,Math.min(100,v))+"%"}
  const items=el("items");if(items)items.textContent="繃帶 "+state.bandage+" · 電池 "+state.battery+" · 零件 "+state.parts+" · 彈藥 "+state.ammo+" · 檔案 "+(state.intel||0)+"/3";const journalBtn=el("journalBtn");if(journalBtn)journalBtn.textContent="研究日誌（"+(state.intel||0)+"/3）";
  for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts],["filterCount",state.filters],["flareCount",state.flares]]){const n=el(id);if(n)n.textContent=v}
- const use=el("useBtn");if(use){use.textContent=state.near?.kind==="radio"?"修復中繼站":state.near?.kind==="trader"?"交易":state.near?.kind==="monster"?"近距離攻擊":state.near?.kind==="loot"?(state.near.obj.type==="intel"?"回收檔案":"拾取物資"):"互動";use.disabled=!state.near;use.style.opacity=state.near?"1":".62"}
+ const use=el("useBtn");if(use){use.textContent=state.near?.kind==="radio"?"修復中繼站":state.near?.kind==="terminal"?"啟動終端":state.near?.kind==="safehouse"?"安全屋休整":state.near?.kind==="trader"?"交易":state.near?.kind==="monster"?"近距離攻擊":state.near?.kind==="loot"?(state.near.obj.type==="intel"?"回收檔案":"拾取物資"):"互動";use.disabled=!state.near;use.style.opacity=state.near?"1":".62"}
  const hp=el("hp");if(hp)hp.style.background=state.hp<30?"#c75f57":"";
  const infection=el("infection");if(infection)infection.style.background=state.inf>75?"#c75f57":"";
 }
@@ -344,6 +351,8 @@ function interact(){
   const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++,ammo:()=>state.ammo+=8,filter:()=>state.filters++,flare:()=>state.flares++,medkit:()=>state.medkits++,intel:()=>{}};(pool[l.type]||pool.parts)();if(l.type==="intel"){const entry=STORY_LOGS[l.logIndex];if(entry&&!state.journal.includes(entry)){state.journal.push(entry);state.intel=state.journal.length;awardXP(70,"research archive");notify("已回收研究檔案："+state.intel+"/3")}else notify("這份研究檔案已讀取。")}
   if(l.type!=="intel")notify("已收集："+({bandage:"繃帶",battery:"電池",parts:"機械零件",food:"口糧",water:"飲用水",wood:"木材",ammo:"彈藥",filter:"濾毒芯",flare:"信號彈",medkit:"急救包"}[l.type]||"物資"));state.near=null;renderHud();saveGame(true)}
  else if(state.near.kind==="monster")attack();
+ else if(state.near.kind==="safehouse"){state.hp=Math.min(100,state.hp+30);state.stamina=100;state.inf=Math.max(0,state.inf-15);state.hunger=Math.min(100,state.hunger+12);state.thirst=Math.min(100,state.thirst+16);notify("安全屋休整完成：生命、體力與感染狀態已恢復。");renderHud();saveGame(true);state.near=null;}
+ else if(state.near.kind==="terminal"){finishCampaign();state.near=null;}
  else if(state.near.kind==="trader"){if(state.parts<2){notify("拾荒者營地交易：需要機械零件×2，可換急救包×1與彈藥×6。");return}state.parts-=2;state.medkits++;state.ammo+=6;state.campTrades=(state.campTrades||0)+1;awardXP(35,"scavenger trade");notify("交易完成：急救包×1、彈藥×6。");renderHud();saveGame(true);state.near=null;}
  else if(state.near.kind==="radio"){if(state.radioDone){notify("中繼站訊號已恢復");return}if(state.battery<1||state.parts<1){notify("緊急中繼站需要電池×1與零件×1");return}state.battery--;state.parts--;state.radioDone=1;awardXP(160,"radio relay restored");notify("中繼站恢復！已解鎖額外經驗與穩定訊號。");saveGame(true);state.near=null;renderHud();}
 }
