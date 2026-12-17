@@ -1,0 +1,34 @@
+# 霧疫：失落邊境（Lost Frontier）
+
+A mobile-first, landscape 3D survival-horror browser game built with Babylon.js.
+
+## Play
+GitHub Pages target: https://junxi665.github.io/my-ai-website/
+
+## Controls
+- Touch joystick: move
+- 奔跑: hold to sprint (uses stamina)
+- 躲藏: toggle hiding
+- 近戰: close-range melee
+- 射擊: ranged attack (uses ammunition)
+- 拾取: collect nearby supplies
+- 地圖: live tactical map
+- 背包: food, water, medicine, crafting
+- 暫停: resume, save, sound toggle, return to title
+
+Keyboard: Shift sprint; E interact; Space melee; F fire; H hide; Escape pause. Movement currently uses the touch joystick.
+
+## Main objective
+1. Collect at least 2 food and 2 water.
+2. Reach the eastern safehouse.
+3. Find at least 2 batteries and 3 mechanical parts, then reach the western research station.
+
+Enemy AI includes patrol, detection, pursuit and close-range attacks. Survival meters include health, stamina, infection, hunger and thirst. Progress and collected supply crates are saved locally in the browser.
+
+## Asset credits
+- Babylon.js engine and glTF loader: Babylon.js project.
+- Zombie Walker rigged character: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/zombies
+- App icon and game environment meshes: original project assets.
+
+## Deployment
+GitHub Pages is configured through .github/workflows/pages.yml. The workflow validates JavaScript syntax and required files before deploying the repository root.
