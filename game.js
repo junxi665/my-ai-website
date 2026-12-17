@@ -446,7 +446,7 @@ async function upgradeZombieModels(){
  ];
  for(const job of jobs){
   try{
-   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("",job.url,scene);
+   const slash=job.url.lastIndexOf("/");const container=await BABYLON.SceneLoader.LoadAssetContainerAsync(job.url.slice(0,slash+1),job.url.slice(slash+1),scene);
    for(const creature of creatures.filter(x=>x.type===job.type))attachModel(container,creature,job.name,job.scale);
   }catch(err){console.warn(job.name+" model unavailable; fallback retained",err)}
  }
