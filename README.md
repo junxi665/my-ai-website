@@ -27,7 +27,8 @@ Enemy AI includes patrol, detection, pursuit and close-range attacks. Survival m
 
 ## Asset credits
 - Babylon.js engine and glTF loader: Babylon.js project.
-- Zombie Walker rigged character: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/zombies
+- Man with Backpack survivor: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/casual-people
+- Zombie Walker and Zombie Brute: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/zombies
 - App icon and game environment meshes: original project assets.
 
 ## Deployment
