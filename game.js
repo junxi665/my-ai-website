@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false;
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],researchAnchor=null,researchFallbackMeshes=[],researchMeshes=[],landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false,researchLoadStarted=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const STORY_LOGS=[
@@ -150,7 +150,7 @@ for(let i=0;i<9;i++){let x=(Math.random()-.5)*60,z=10+Math.random()*60;box("road
  buildWorldDetail();
 // safehouse and research station
 const cabin=box("safehouse",[28,2,24],[9,4,8],wood);const cabinRoof=box("safehouse roof",[28,4.35,24],[10,.5,9],rust);const cabinDoor=box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());safehouseFallbackMeshes=[cabin,cabinRoof,cabinDoor];const safeLamp=new BABYLON.PointLight("safehouse porch lamp",new BABYLON.Vector3(28,2.4,19),scene);safeLamp.diffuse=new BABYLON.Color3(.9,.68,.34);safeLamp.intensity=.55;safeLamp.range=9;
-const lab=box("research station",[-24,2,42],[13,4.2,10],stone);box("lab roof",[-24,4.3,42],[14,.5,11],rust);
+const lab=box("research station fallback",[-24,2,42],[13,4.2,10],stone);const labRoof=box("lab roof fallback",[-24,4.3,42],[14,.5,11],rust);researchFallbackMeshes=[lab,labRoof];const terminal=box("research terminal",[-24,1.05,35.25],[.9,1.5,.42],rust);const terminalScreen=box("terminal display",[-24,1.35,35.02],[.58,.62,.04],intelMaterial);const terminalLight=new BABYLON.PointLight("research terminal beacon",new BABYLON.Vector3(-24,2.2,35.25),scene);terminalLight.diffuse=new BABYLON.Color3(.18,.72,.9);terminalLight.intensity=.55;terminalLight.range=8;
 player=createPlayer();camera.lockedTarget=player;
 makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-8,1);makeMonster(-48,58,2);makeMonster(64,-48,0);makeMonster(-62,50,0);makeMonster(58,58,1);makeMonster(-58,-52,0);makeMonster(2,72,1);
 createLoot(5,-2,"bandage");createLoot(-8,12,"battery");createLoot(22,17,"parts");createLoot(-29,35,"battery");createLoot(34,28,"bandage");createLoot(0,42,"parts");createLoot(-12,-18,"food");createLoot(17,-24,"water");createLoot(43,12,"food");createLoot(-42,18,"water");createLoot(31,42,"wood");createLoot(-8,-38,"wood");createLoot(54,42,"filter");createLoot(16,-34,"battery");createLoot(20,-35,"parts");createLoot(-56,-24,"filter");createLoot(8,62,"flare");createLoot(-48,4,"medkit");createLoot(-34,8,"intel");createLoot(30,35,"intel");createLoot(-18,54,"intel");addAmmoCrates();
@@ -231,6 +231,8 @@ function updateLandmarkVisibility(){
  const safeDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(28,0,24));if(!safehouseLoadStarted&&safeDistance<35*35){safehouseLoadStarted=true;loadSafehouseScene()}
  const safeShow=!!safehouseAnchor&&safeDistance<72*72;
  for(const mesh of safehouseMeshes)mesh.isVisible=safeShow;
+ const labDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,42));if(!researchLoadStarted&&labDistance<48*48){researchLoadStarted=true;loadResearchLabModular()}
+ const labShow=!!researchAnchor&&labDistance<70*70;for(const mesh of researchMeshes)mesh.isVisible=labShow;
 }
 function update(dt){
  if(!running||dead)return;
@@ -256,7 +258,7 @@ function update(dt){
  if(!state.radioDone){const rd=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(16,0,-28));if(rd<3.2&&rd<nearest){nearest=rd;state.near={kind:"radio"}}}
  const campDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(48,0,37));if(campDistance<3.4&&campDistance<nearest){nearest=campDistance;state.near={kind:"trader"}}
  const safeDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,19));if(safeDistance<5.4&&safeDistance<nearest){nearest=safeDistance;state.near={kind:"safehouse"}}
- const terminalDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42));if(state.quest===2&&terminalDistance<9.5&&terminalDistance<nearest){nearest=terminalDistance;state.near={kind:"terminal"}}
+ const terminalDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,35.25));if(state.quest===2&&terminalDistance<3.8&&terminalDistance<nearest){nearest=terminalDistance;state.near={kind:"terminal"}}
  state.day=(state.day+dt*1.15)%1440;
  const h=Math.floor(state.day/60),m=Math.floor(state.day%60);el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
  const night=h<6||h>19;scene.fogDensity=night?.022:.012;scene.fogColor=night?new BABYLON.Color3(.1,.14,.15):new BABYLON.Color3(.38,.46,.42);
@@ -506,6 +508,25 @@ async function loadWeaponModel(){
   const root=instance.rootNodes[0];if(root){root.parent=weaponRoot;root.position.set(0,0,0);root.scaling.set(1,1,1)}
   weaponAnimations=instance.animationGroups||[];
  }catch(e){console.warn("Rifle model unavailable; hitscan weapon remains active",e)}
+}
+async function loadResearchLabModular(){
+ try{
+  const ids=["32605","32607","32608","32609","32611","32615"];
+  const loaded=await Promise.all(ids.map(id=>BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/"+id+"/v1/","model.glb",scene)));
+  const byId=Object.fromEntries(ids.map((id,i)=>[id,loaded[i]]));
+  researchAnchor=new BABYLON.TransformNode("modular research station",scene);researchAnchor.position.set(-24,0,42);
+  const place=(id,label,x,y,z,rot=0)=>{
+   const inst=byId[id].instantiateModelsToScene(name=>"lab-"+label+"-"+name+"-"+Math.random().toString(36).slice(2),true);
+   const root=inst.rootNodes[0];if(root){root.parent=researchAnchor;root.position.set(x,y,z);root.rotation.y=rot}
+  };
+  place("32608","front-door",-2,0,-4,0);place("32611","front-boarded-window",2,0,-4,0);
+  place("32609","rear-concrete",-2,0,4,Math.PI);place("32605","rear-steel",2,0,4,Math.PI);
+  place("32605","left-steel",-4,0,-2,Math.PI/2);place("32609","left-concrete",-4,0,2,Math.PI/2);
+  place("32607","right-window",4,0,-2,-Math.PI/2);place("32605","right-steel",4,0,2,-Math.PI/2);
+  place("32615","roof-a",-2,3.15,-2,0);place("32615","roof-b",2,3.15,-2,0);place("32615","roof-c",-2,3.15,2,0);place("32615","roof-d",2,3.15,2,0);
+  for(const mesh of researchFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
+  for(const mesh of scene.meshes){if(mesh.isDescendantOf(researchAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;researchMeshes.push(mesh)}}
+ }catch(e){console.warn("Modular research station assets unavailable; fallback building retained",e)}
 }
 async function loadSafehouseScene(){
  try{
