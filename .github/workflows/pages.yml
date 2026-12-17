@@ -27,7 +27,7 @@ jobs:
           if len(scripts) != 1:
               raise SystemExit(f"Expected exactly one inline module script, found {len(scripts)}")
           Path("/tmp/ailab-module.mjs").write_text(scripts[0], encoding="utf-8")
-          required = ["id=\"scene\"", "id=\"sendBtn\"", "id=\"cameraBtn\"", "id=\"evaluationReport\""]
+          required = ["id=\"scene\"", "id=\"sendBtn\"", "id=\"cameraBtn\"", "id=\"saveSettings\""]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing required interface hooks: " + ", ".join(missing))
