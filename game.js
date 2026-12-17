@@ -515,6 +515,34 @@ async function loadSafehouseScene(){
   for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;safehouseMeshes.push(mesh);mesh.freezeWorldMatrix()}}
  }catch(e){console.warn("Safehouse environment asset unavailable; fallback cabin retained",e)}
 }
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();el("uploadEnding").onclick=()=>applyEnding("upload",true);el("destroyEnding").onclick=()=>applyEnding("destroy",true);applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();upgradeForestModels();loadWreckedTruck();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");if(state.ending)applyEnding(state.ending,false);else el("endingChoices").classList.remove("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){
+ let stage="建立 3D 場景";
+ try{
+  window.__LF_STAGE=stage;buildWorld();
+  stage="初始化觸控與鍵盤控制";window.__LF_STAGE=stage;setupControls();
+  stage="建立生存介面";window.__LF_STAGE=stage;injectSurvivalUI();
+  stage="讀取本機存檔";window.__LF_STAGE=stage;loadGame();
+  window.addEventListener("pagehide",()=>saveGame(true));
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});
+  stage="建立暫停選單";window.__LF_STAGE=stage;addPauseMenu();
+  el("uploadEnding").onclick=()=>applyEnding("upload",true);el("destroyEnding").onclick=()=>applyEnding("destroy",true);
+  stage="套用畫質設定";window.__LF_STAGE=stage;
+  applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());
+  // Remote models are enhancements only; procedural meshes keep the game playable.
+  upgradeZombieModels().catch(e=>console.warn("Optional character models unavailable",e));
+  upgradeForestModels().catch(e=>console.warn("Optional forest models unavailable",e));
+  loadWreckedTruck().catch(e=>console.warn("Optional truck model unavailable",e));
+  loadWeaponModel().catch(e=>console.warn("Optional weapon model unavailable",e));
+  stage="啟動遊戲畫面";window.__LF_STAGE=stage;
+  engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});
+  window.addEventListener("resize",()=>engine.resize());
+  el("loading").classList.add("hidden");
+  el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");if(state.ending)applyEnding(state.ending,false);else el("endingChoices").classList.remove("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};
+ }catch(e){
+  console.error("Game startup failed at",stage,e);
+  const panel=el("loading");
+  if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>啟動錯誤</span></div><p style="max-width:620px;text-align:center;line-height:1.8;padding:18px">失敗階段：'+stage+'<br>'+String(e&&e.stack||e).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}
+ }
+}
 init();
 })();
