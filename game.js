@@ -400,7 +400,8 @@ function objectiveLabel(){
 
 
 // ===== AUDIO FEEDBACK, PAUSE AND ACCESSIBILITY =====
-let audioCtx=null,sfxEnabled=true,paused=false;
+let audioCtx=null,sfxEnabled=true,paused=false,qualityMode="balanced";
+function applyQuality(mode){qualityMode=mode;const scale=mode==="performance"?1.65:mode==="quality"?.9:1.25;engine.setHardwareScalingLevel(scale);if(postPipeline){postPipeline.bloomEnabled=mode!=="performance";postPipeline.grainEnabled=mode==="quality";postPipeline.chromaticAberrationEnabled=mode!=="performance";postPipeline.fxaaEnabled=true}if(rainSystem)rainSystem.emitRate=weatherMode===0?0:mode==="performance"?120:mode==="quality"?520:300;const label=el("qualityBtn");if(label)label.textContent="畫質："+({performance:"效能",balanced:"平衡",quality:"高"}[mode]||"平衡");try{localStorage.setItem("lostFrontierQuality",mode)}catch(e){}}
 function sound(kind){
  if(!sfxEnabled)return;
  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();
@@ -413,11 +414,11 @@ function sound(kind){
 }
 function addPauseMenu(){
  const menu=document.createElement("div");menu.id="pauseMenu";menu.className="overlay hidden";
- menu.innerHTML='<h2>暫停</h2><p>隔離區狀態已暫停。\n角色：Vinish.Dev「Man with Backpack」；感染體：「Zombie Walker」與「Zombie Brute」，CC BY 4.0。</p><div class="pause-actions"><button id="resumeBtn">繼續遊戲</button><button id="saveBtn">立即儲存</button><button id="soundBtn">音效：開啟</button><button id="quitBtn">返回標題</button></div>';
+ menu.innerHTML='<h2>暫停</h2><p>隔離區狀態已暫停。調整畫質與音效設定，或儲存目前進度。</p><div class="pause-actions"><button id="resumeBtn">繼續遊戲</button><button id="saveBtn">立即儲存</button><button id="soundBtn">音效：開啟</button><button id="qualityBtn">畫質：平衡</button><button id="quitBtn">返回標題</button></div>';
  el("game").appendChild(menu);
  el("resumeBtn").onclick=()=>{paused=false;running=true;menu.classList.add("hidden")};
  el("saveBtn").onclick=()=>{saveGame(true);notify("進度已儲存")};
- el("soundBtn").onclick=()=>{sfxEnabled=!sfxEnabled;el("soundBtn").textContent="音效："+(sfxEnabled?"開啟":"關閉")};
+ el("soundBtn").onclick=()=>{sfxEnabled=!sfxEnabled;el("soundBtn").textContent="音效："+(sfxEnabled?"開啟":"關閉")};el("qualityBtn").onclick=()=>applyQuality(qualityMode==="balanced"?"performance":qualityMode==="performance"?"quality":"balanced");
  el("quitBtn").onclick=()=>{saveGame(true);paused=true;running=false;menu.classList.add("hidden");el("hud").classList.add("hidden");el("menu").classList.remove("hidden")};
  const btn=document.createElement("button");btn.id="pauseBtn";btn.textContent="暫停";btn.style.cssText="position:absolute;top:58px;right:18px;pointer-events:auto;padding:6px 10px;font-size:10px";
  el("hud").appendChild(btn);btn.onclick=()=>{if(!running)return;saveGame(true);paused=true;running=false;menu.classList.remove("hidden")};
@@ -469,6 +470,6 @@ async function loadScavengerCamp(){
  }catch(e){console.warn("Scavenger camp asset unavailable; world marker remains",e)}
 }
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();upgradeZombieModels();loadScavengerCamp();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadScavengerCamp();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
