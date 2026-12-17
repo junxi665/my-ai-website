@@ -1,12 +1,12 @@
 (() => {
 "use strict";
 const canvas=document.getElementById("renderCanvas"), engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
-let scene,camera,player,creatures=[],loot=[],keys={},running=false,dead=false,hidden=false;
+let scene,camera,player,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 function mat(name,color,rough=.9,metal=0){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;m.metallic=metal;return m}
 function box(name,pos,scale,material){const m=BABYLON.MeshBuilder.CreateBox(name,{width:scale[0],height:scale[1],depth:scale[2]},scene);m.position.set(...pos);m.material=material;return m}
-function makeTree(x,z,s=1){const trunk=BABYLON.MeshBuilder.CreateCylinder("tree trunk",{height:5*s,diameterTop:.18*s,diameterBottom:.48*s},scene);trunk.position.set(x,2.5*s,z);trunk.material=wood;for(let i=0;i<3;i++){const c=BABYLON.MeshBuilder.CreateCylinder("canopy",{height:3.4*s,diameterTop:0,diameterBottom:3.1*s},scene);c.position.set(x,(4.1+i*1.1)*s,z);c.material=foliage;}}
+function makeTree(x,z,s=1){const trunk=BABYLON.MeshBuilder.CreateCylinder("tree trunk",{height:5*s,diameterTop:.18*s,diameterBottom:.48*s},scene);trunk.position.set(x,2.5*s,z);trunk.material=wood;obstacles.push({x,z,r:.48*s});for(let i=0;i<3;i++){const c=BABYLON.MeshBuilder.CreateCylinder("canopy",{height:3.4*s,diameterTop:0,diameterBottom:3.1*s},scene);c.position.set(x,(4.1+i*1.1)*s,z);c.material=foliage;}}
 let groundMat,wood,foliage,stone,rust,cloth;
 function createPlayer(){const root=new BABYLON.TransformNode("survivor",scene);const body=BABYLON.MeshBuilder.CreateCapsule("body",{height:1.65,radius:.34},scene);body.parent=root;body.position.y=1;body.material=cloth;const head=BABYLON.MeshBuilder.CreateSphere("head",{diameter:.48,segments:16},scene);head.parent=root;head.position.y=2.02;head.material=wood;const pack=box("backpack",[0,0,0],[.58,.7,.3],rust);pack.parent=root;pack.position.set(0,1.15,.34);const legMat=stone;for(let x of [-.17,.17]){const leg=BABYLON.MeshBuilder.CreateCylinder("leg",{height:.75,diameter:.2},scene);leg.parent=root;leg.position.set(x,.42,0);leg.material=legMat}root.position.set(0,0,-7);return root}
 function makeMonster(x,z,type=0){const root=new BABYLON.TransformNode("stalker",scene);root.position.set(x,0,z);const skin=mat("wet infected hide "+Math.random(),type?"#333b35":"#4b5147",.42);const dark=mat("wound "+Math.random(),"#171c19",.8);const bone=mat("exposed bone "+Math.random(),"#888b78",.7);
@@ -19,7 +19,7 @@ const claw=BABYLON.MeshBuilder.CreateCylinder("claw",{height:.55,diameterTop:.02
 const leg=BABYLON.MeshBuilder.CreateCapsule("crooked leg",{height:1.05,radius:.2},scene);leg.parent=root;leg.position.set(side*.23,.47,-.03);leg.material=skin;}
 const spikes=BABYLON.MeshBuilder.CreateCylinder("spinal growth",{height:1.3,diameterTop:.03,diameterBottom:.34,tessellation:7},scene);spikes.parent=root;spikes.position.set(0,1.6,-.45);spikes.rotation.x=-.3;spikes.material=dark;
 const glow=BABYLON.PointLight?new BABYLON.PointLight("eye glint",new BABYLON.Vector3(0,2.8,.8),scene):null;if(glow){glow.parent=root;glow.intensity=.18;glow.range=3;glow.diffuse=new BABYLON.Color3(.65,.15,.1)}
-creatures.push({root,speed:type?1.45:1.1,hp:3,phase:Math.random()*5,attack:0});return root}
+creatures.push({root,speed:type?1.45:1.1,hp:3,phase:Math.random()*5,attack:0,home:new BABYLON.Vector3(x,0,z),alert:0});return root}
 function createLoot(x,z,type){const root=new BABYLON.TransformNode("supply",scene);root.position.set(x,.35,z);const crate=box("abandoned supply case",[0,0,0],[.72,.55,.55],rust);crate.parent=root;const band=box("crate strap",[0,0,0],[.74,.09,.57],stone);band.parent=root;band.position.y=.08;loot.push({root,type,taken:false})}
 function buildWorld(){scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.38,.46,.43,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new BABYLON.Color3(.38,.46,.42);scene.collisionsEnabled=true;
 camera=new BABYLON.FollowCamera("follow",new BABYLON.Vector3(0,5,-12),scene);camera.radius=8;camera.heightOffset=3.2;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=12;camera.lowerRadiusLimit=5;camera.upperRadiusLimit=11;camera.attachControl(canvas,true);
@@ -50,7 +50,7 @@ state.inf=Math.min(100,state.inf+dt*.035);renderHud();}
 function renderHud(){el("hp").style.width=state.hp+"%";el("stamina").style.width=state.stamina+"%";el("infection").style.width=state.inf+"%";el("items").textContent="繃帶 "+state.bandage+" · 電池 "+state.battery+" · 零件 "+state.parts}
 let noticeTimer;function notify(t){el("notice").textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el("notice").textContent="",2300)}
 function interact(){if(!state.near){notify("附近沒有可互動的物品");return}if(state.near.kind==="loot"){const l=state.near.obj;l.taken=true;l.root.getChildMeshes().forEach(m=>m.dispose());if(l.type==="bandage")state.bandage++;if(l.type==="battery")state.battery++;if(l.type==="parts")state.parts++;notify("已收集："+({bandage:"繃帶",battery:"電池",parts:"機械零件"}[l.type]));state.near=null;renderHud()}}
-function attack(){if(!running||dead)return;let target=null,dist=3;for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);if(d<dist){dist=d;target=c}}if(target){target.hp--;target.root.scaling.set(.94,.96,.94);setTimeout(()=>target.root.scaling.set(1,1,1),100);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();notify("威脅已解除");state.parts++}else notify("命中怪物！它還在移動。")}else notify("揮擊落空");}
+function attack(){if(!running||dead)return;if(state.stamina<8){notify("體力不足，無法近戰");return}state.stamina-=8;let target=null,dist=3;for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);if(d<dist){dist=d;target=c}}if(target){target.hp--;target.root.scaling.set(.94,.96,.94);setTimeout(()=>target.root.scaling.set(1,1,1),100);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();notify("威脅已解除");state.parts++}else notify("命中怪物！它還在移動。")}else notify("揮擊落空");}
 function hide(){hidden=!hidden;notify(hidden?"你躲進陰影，怪物暫時失去目標。":"你離開了藏身處。")}
 function endGame(){dead=true;el("gameover").classList.remove("hidden")}
 const input={x:0,y:0};function setupControls(){const stick=el("stick"),nub=el("nub");let active=false,cx=0,cy=0;function set(e){const p=e.touches?e.touches[0]:e;const dx=p.clientX-cx,dy=p.clientY-cy,r=36,len=Math.hypot(dx,dy),k=Math.min(1,r/(len||1));input.x=dx*k/r;input.y=-dy*k/r;nub.style.transform="translate("+dx*k+"px,"+dy*k+"px)"}stick.addEventListener("pointerdown",e=>{active=true;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;set(e)});stick.addEventListener("pointermove",e=>{if(active)set(e)});const stop=()=>{active=false;input.x=input.y=0;nub.style.transform=""};stick.addEventListener("pointerup",stop);stick.addEventListener("pointercancel",stop);
@@ -80,7 +80,7 @@ function saveGame(force=false){
  try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest,loot:loot.map(l=>l.taken)}));}catch(e){console.warn("Save unavailable",e)}
 }
 function loadGame(){
- try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","medkits","wood","food","water","day","dayCount","quest"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(s.player.x,0,s.player.z);if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
+ try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","medkits","wood","food","water","day","dayCount","quest"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(BABYLON.Scalar.Clamp(s.player.x,-78,78),0,BABYLON.Scalar.Clamp(s.player.z,-78,78));if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
 }
 function renderHud(){
  for(const [id,v] of [["hp",state.hp],["stamina",state.stamina],["infection",state.inf],["hunger",state.hunger],["thirst",state.thirst]]){const n=el(id);if(n)n.style.width=Math.max(0,Math.min(100,v))+"%"}
@@ -98,14 +98,14 @@ function update(dt){
  const next=player.position.add(move.scale(speed*dt));
  // Conservative collision volumes for major structures and the safehouse.
  const blocked=[[-24,42,7.8,6.8],[28,24,5.2,4.8]];
- let canMove=true;for(const b of blocked){if(Math.abs(next.x-b[0])<b[2]&&Math.abs(next.z-b[1])<b[3])canMove=false}
+ let canMove=true;for(const b of blocked){if(Math.abs(next.x-b[0])<b[2]&&Math.abs(next.z-b[1])<b[3])canMove=false}for(const o of obstacles){if(Math.hypot(next.x-o.x,next.z-o.z)<o.r+.42)canMove=false}
  if(canMove){player.position.x=BABYLON.Scalar.Clamp(next.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(next.z,-78,78)}
  if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025}
  camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
  state.near=null;let nearest=999;
  for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;
   if(!hidden&&d<27){const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8)c.root.position.addInPlace(dir.scale(c.speed*dt*(d>13?.72:1)));else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;state.hp=Math.max(0,state.hp-(hidden?2:10));notify("感染體撲向你！");if(state.hp<=0)endGame()}}}
-  if(d<3.1&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}
+  if(d>=30){c.alert=Math.max(0,c.alert-dt*.08);const patrol=c.home.add(new BABYLON.Vector3(Math.sin(c.phase*.16)*4,0,Math.cos(c.phase*.13)*4));const pd=patrol.subtract(c.root.position);pd.y=0;if(pd.length()>.4){pd.normalize();c.root.position.addInPlace(pd.scale(c.speed*.24*dt));c.root.rotation.y=Math.atan2(pd.x,pd.z)}}if(d<3.1&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}
  }
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
  state.day=(state.day+dt*1.15)%1440;
@@ -176,7 +176,7 @@ function update(dt){
  camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
  state.near=null;let nearest=999;
  for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;
-  if(!hidden&&d<30){const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8)c.root.position.addInPlace(dir.scale(c.speed*dt*(d>14?.72:1)));else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;state.hp=Math.max(0,state.hp-10);state.inf=Math.min(100,state.inf+2.5);notify("感染體撲向你！");if(state.hp<=0)endGame()}}}
+  if(!hidden&&d<30){c.alert=Math.min(1,c.alert+dt*1.8);const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8)c.root.position.addInPlace(dir.scale(c.speed*dt*(d>14?.72:1)));else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;state.hp=Math.max(0,state.hp-10);state.inf=Math.min(100,state.inf+2.5);notify("感染體撲向你！");if(state.hp<=0)endGame()}}}
   if(d<3.1&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}
  }
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
