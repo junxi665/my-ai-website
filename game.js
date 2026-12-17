@@ -75,8 +75,8 @@ const cabin=box("safehouse",[28,2,24],[9,4,8],wood);box("safehouse roof",[28,4.3
 const lab=box("research station",[-24,2,42],[13,4.2,10],stone);box("lab roof",[-24,4.3,42],[14,.5,11],rust);
 player=createPlayer();camera.lockedTarget=player;
 makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-8,1);makeMonster(-48,58,2);
-createLoot(5,-2,"bandage");createLoot(-8,12,"battery");createLoot(22,17,"parts");createLoot(-29,35,"battery");createLoot(34,28,"bandage");createLoot(0,42,"parts");createLoot(-12,-18,"food");createLoot(17,-24,"water");createLoot(43,12,"food");createLoot(-42,18,"water");createLoot(31,42,"wood");createLoot(-8,-38,"wood");createLoot(54,42,"filter");createLoot(-56,-24,"filter");createLoot(8,62,"flare");createLoot(-48,4,"medkit");addAmmoCrates();
-const shadow=new BABYLON.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;shadow.addShadowCaster(player.getChildMeshes()[0]);
+createLoot(5,-2,"bandage");createLoot(-8,12,"battery");createLoot(22,17,"parts");createLoot(-29,35,"battery");createLoot(34,28,"bandage");createLoot(0,42,"parts");createLoot(-12,-18,"food");createLoot(17,-24,"water");createLoot(43,12,"food");createLoot(-42,18,"water");createLoot(31,42,"wood");createLoot(-8,-38,"wood");createLoot(54,42,"filter");createLoot(16,-34,"battery");createLoot(20,-35,"parts");createLoot(-56,-24,"filter");createLoot(8,62,"flare");createLoot(-48,4,"medkit");addAmmoCrates();
+const relay=box("emergency radio relay",[16,1.2,-28],[.7,2.4,.7],rust);const relayLamp=new BABYLON.PointLight("radio relay beacon",new BABYLON.Vector3(16,2.8,-28),scene);relayLamp.diffuse=new BABYLON.Color3(.2,.7,.95);relayLamp.intensity=.35;relayLamp.range=8;\n const shadow=new BABYLON.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;shadow.addShadowCaster(player.getChildMeshes()[0]);
  try{postPipeline=new BABYLON.DefaultRenderingPipeline("frontier-cinematic",true,scene,[camera]);postPipeline.fxaaEnabled=true;postPipeline.bloomEnabled=true;postPipeline.bloomThreshold=.82;postPipeline.bloomWeight=.16;postPipeline.bloomKernel=48;postPipeline.imageProcessingEnabled=true;postPipeline.imageProcessing.contrast=1.12;postPipeline.imageProcessing.exposure=1.05;postPipeline.chromaticAberrationEnabled=true;postPipeline.chromaticAberration.aberrationAmount=2;postPipeline.grainEnabled=true;postPipeline.grain.intensity=8;postPipeline.grain.animated=true;}catch(e){console.warn("Optional post processing unavailable",e)}
  flashlight=new BABYLON.SpotLight("survivor flashlight",new BABYLON.Vector3(0,1.8,0),new BABYLON.Vector3(0,-.08,1),Math.PI/5,10,scene);flashlight.parent=player;flashlight.position.set(0,1.75,.2);flashlight.intensity=0;flashlight.range=34;flashlight.diffuse=new BABYLON.Color3(.78,.88,1);
 }
@@ -84,7 +84,7 @@ function update(dt){if(!running||dead)return;const forward=new BABYLON.Vector3(M
 camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
 state.near=null;let nearest=999;
 for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;if(!hidden&&d<24){const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.75)c.root.position.addInPlace(dir.scale(c.speed*dt*(d>12?.78:1)));else{c.attack-=dt;if(c.attack<=0){c.attack=1.4;state.hp=Math.max(0,state.hp-9);notify("怪物撕裂了你的防護衣！");if(state.hp<=0)endGame()}}}if(d<3.2&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}}
-for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
+for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}if(!state.radioDone){const rd=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(16,0,-28));if(rd<3&&rd<nearest){nearest=rd;state.near={kind:"radio"}}}
 state.day=(state.day+dt*1.4)%1440;const h=Math.floor(state.day/60),m=Math.floor(state.day%60);el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
 const night=h<6||h>19;scene.fogDensity=night?.019:.012;scene.fogColor=night?new BABYLON.Color3(.12,.17,.17):new BABYLON.Color3(.38,.46,.42);
 if(night){scene.ambientColor=new BABYLON.Color3(.1,.13,.16)}else{scene.ambientColor=new BABYLON.Color3(.3,.3,.3)}
@@ -124,10 +124,10 @@ function awardXP(amount,reason){state.xp+=amount;let need=100+(state.level-1)*65
 function consume(item,meter,amount,message){if(state[item]<1){notify(item==="food"?"沒有食物":"沒有飲水");return}state[item]--;state[meter]=Math.min(100,state[meter]+amount);notify(message);renderHud()}
 function saveGame(force=false){
  const now=Date.now();if(!force&&now-lastSave<12000)return;lastSave=now;
- try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest,level:state.level,xp:state.xp,skillPoints:state.skillPoints,perkDamage:state.perkDamage,perkVitality:state.perkVitality,perkStamina:state.perkStamina,perkStealth:state.perkStealth,kills:state.kills,filters:state.filters,flares:state.flares,loot:loot.map(l=>l.taken)}));}catch(e){console.warn("Save unavailable",e)}
+ try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest,level:state.level,xp:state.xp,skillPoints:state.skillPoints,perkDamage:state.perkDamage,perkVitality:state.perkVitality,perkStamina:state.perkStamina,perkStealth:state.perkStealth,kills:state.kills,filters:state.filters,flares:state.flares,radioDone:state.radioDone,loot:loot.map(l=>l.taken)}));}catch(e){console.warn("Save unavailable",e)}
 }
 function loadGame(){
- try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","medkits","wood","food","water","day","dayCount","quest","level","xp","skillPoints","perkDamage","perkVitality","perkStamina","perkStealth","kills","filters","flares"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(BABYLON.Scalar.Clamp(s.player.x,-78,78),0,BABYLON.Scalar.Clamp(s.player.z,-78,78));if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
+ try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","medkits","wood","food","water","day","dayCount","quest","level","xp","skillPoints","perkDamage","perkVitality","perkStamina","perkStealth","kills","filters","flares","radioDone"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(BABYLON.Scalar.Clamp(s.player.x,-78,78),0,BABYLON.Scalar.Clamp(s.player.z,-78,78));if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
 }
 function renderHud(){
  for(const [id,v] of [["hp",state.hp],["stamina",state.stamina],["infection",state.inf],["hunger",state.hunger],["thirst",state.thirst]]){const n=el(id);if(n)n.style.width=Math.max(0,Math.min(100,v))+"%"}
@@ -166,7 +166,7 @@ function interact(){
  if(!state.near){notify("附近沒有可拾取的物資");return}
  if(state.near.kind==="loot"){const l=state.near.obj;l.taken=true;l.root.getChildMeshes().forEach(m=>m.dispose());l.root.dispose();
   const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++,ammo:()=>state.ammo+=8,filter:()=>state.filters++,flare:()=>state.flares++,medkit:()=>state.medkits++};(pool[l.type]||pool.parts)();notify("已收集："+({bandage:"繃帶",battery:"電池",parts:"機械零件",food:"口糧",water:"飲用水",wood:"木材",ammo:"彈藥",filter:"濾毒芯",flare:"信號彈",medkit:"急救包"}[l.type]||"物資"));state.near=null;renderHud();saveGame(true)}
- else if(state.near.kind==="monster")attack();
+ else if(state.near.kind==="monster")attack();else if(state.near.kind==="radio"){if(state.battery<1||state.parts<1){notify("緊急中繼站需要電池×1與零件×1");return}state.battery--;state.parts--;state.radioDone=1;awardXP(160,"radio relay restored");notify("中繼站恢復！遠端地圖訊號已穩定。");saveGame(true);state.near=null;}
 }
 function attack(){
  if(!running||dead)return;const now=performance.now();if(now-lastAttackAt<650)return;if(state.stamina<7){notify("體力不足，無法攻擊");return}lastAttackAt=now;state.stamina=Math.max(0,state.stamina-7);
@@ -179,7 +179,7 @@ function toggleFlashlight(){if(!running)return;flashlightOn=!flashlightOn;if(fla
 
 
 // ===== QUEST, FIREARM, WORLD EVENTS & ACCESSIBILITY PASS =====
-Object.assign(state,{quest:0,shots:0,dayCount:17,level:1,xp:0,skillPoints:0,perkDamage:0,perkVitality:0,perkStamina:0,perkStealth:0,kills:0,noise:0,filters:0,flares:0});
+Object.assign(state,{quest:0,shots:0,dayCount:17,level:1,xp:0,skillPoints:0,perkDamage:0,perkVitality:0,perkStamina:0,perkStealth:0,kills:0,noise:0,filters:0,flares:0,radioDone:0});
 let weatherClock=0,windPhase=0,flashUntil=0,invulnerableUntil=0,dodgeCooldown=0,flashlight=null,flashlightOn=false,postPipeline=null;
 function questCheck(){
  const foodWater=state.food>=2&&state.water>=2;
@@ -280,7 +280,7 @@ function drawTacticalMap(){
  ctx.fillStyle="#c7d5c8";ctx.fillRect(px(-24)-3,py(42)-3,6,6);
  for(const l of loot)if(!l.taken){ctx.fillStyle="#a5ad79";ctx.fillRect(px(l.root.position.x)-3,py(l.root.position.z)-3,6,6)}
  for(const m of creatures)if(m.hp>0){ctx.fillStyle="#d26b62";ctx.beginPath();ctx.moveTo(px(m.root.position.x),py(m.root.position.z)-5);ctx.lineTo(px(m.root.position.x)-4,py(m.root.position.z)+4);ctx.lineTo(px(m.root.position.x)+4,py(m.root.position.z)+4);ctx.fill()}
- ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),6,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=state.radioDone?"#5ec8e8":"#e6c66f";ctx.fillRect(px(16)-4,py(-28)-4,8,8);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),6,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),12,0,Math.PI*2);ctx.stroke();
  const coords=el("mapCoords");if(coords)coords.textContent="座標："+Math.round(player.position.x)+" / "+Math.round(player.position.z);
 }
