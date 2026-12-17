@@ -30,6 +30,7 @@ Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-sp
 - Babylon.js engine and glTF loader: Babylon.js project.
 - Man with Backpack survivor: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/casual-people
 - Infected Runner, Bloated Infected and Forest Stalker: 3DAssets.dev, FPS Survival Forest Outpost character assets, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
+- Modular research station walls, doors, windows and roof: 3DAssets.dev, FPS Survival Forest Outpost building kit, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Forest conifer model: 3DAssets.dev, Tall Conifer 14 m, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Safehouse environment: 3DAssets.dev, Extraction Pad Clearing, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Scavenger outpost environment: 3DAssets.dev, Roadside Landing and Cache, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
