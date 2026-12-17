@@ -336,7 +336,7 @@ function interact(){
  else if(state.near.kind==="purifier"){if(state.parts<1){notify("淨水器需要機械零件×1");return}state.parts--;state.water+=2;state.inf=Math.max(0,state.inf-4);awardXP(25,"water purification");notify("淨水完成：飲用水 +2，感染 -4");renderHud();saveGame(true);state.near=null;}
  else if(state.near.kind==="safehouse"){state.hp=Math.min(100,state.hp+30);state.stamina=100;state.inf=Math.max(0,state.inf-15);state.hunger=Math.min(100,state.hunger+12);state.thirst=Math.min(100,state.thirst+16);notify("安全屋休整完成：生命、體力與感染狀態已恢復。");renderHud();saveGame(true);state.near=null;}
  else if(state.near.kind==="terminal"){finishCampaign();state.near=null;}
- else if(state.near.kind==="trader"){if(state.parts<2){notify("拾荒者營地交易：需要機械零件×2，可換急救包×1與彈藥×6。");return}state.parts-=2;state.medkits++;state.ammo+=6;state.campTrades=(state.campTrades||0)+1;awardXP(35,"scavenger trade");notify("交易完成：急救包×1、彈藥×6。");renderHud();saveGame(true);state.near=null;}
+ else if(state.near.kind==="trader"){if(state.parts<2){notify("研究站交易點：需要機械零件×2，可換急救包×1與彈藥×6。");return}state.parts-=2;state.medkits++;state.ammo+=6;state.campTrades=(state.campTrades||0)+1;awardXP(35,"scavenger trade");notify("交易完成：急救包×1、彈藥×6。");renderHud();saveGame(true);state.near=null;}
  else if(state.near.kind==="radio"){if(state.radioDone){notify("中繼站訊號已恢復");return}if(state.battery<1||state.parts<1){notify("緊急中繼站需要電池×1與零件×1");return}state.battery--;state.parts--;state.radioDone=1;awardXP(160,"radio relay restored");notify("中繼站恢復！已解鎖額外經驗與穩定訊號。");saveGame(true);state.near=null;renderHud();}
 }
 function hide(){if(!running)return;hidden=!hidden;if(player)player.scaling.y=hidden?.82:1;notify(hidden?"你壓低身體躲入陰影。":"你離開了藏身位置。")}
