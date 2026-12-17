@@ -117,18 +117,20 @@ function injectSurvivalUI(){
  document.getElementById("healBtn").onclick=()=>{if(state.medkits<1){notify("沒有急救包");return}state.medkits--;state.hp=Math.min(100,state.hp+45);notify("生命恢復 45 點");renderHud()};
  document.getElementById("craftBtn").onclick=()=>{if(state.parts<3){notify("零件不足，需要 3 個零件");return}state.parts-=3;state.medkits++;sound("craft");notify("製作完成：急救包 ×1");renderHud()};
 }
+function buyPerk(key,label){if(state.skillPoints<1){notify("沒有技能點：擊殺感染體與完成探索可獲得經驗");return}if(state[key]>=5){notify("此技能已達最高等級");return}state.skillPoints--;state[key]++;if(key==="perkVitality")state.hp=Math.min(100,state.hp+8);if(key==="perkStamina")state.stamina=100;notify(label+"提升至 "+state[key]+" 級");renderHud();saveGame(true)}
+function awardXP(amount,reason){state.xp+=amount;let need=100+(state.level-1)*65;while(state.xp>=need){state.xp-=need;state.level++;state.skillPoints++;state.hp=Math.min(100,state.hp+10);state.stamina=100;notify("倖存者升級！等級 "+state.level+"，獲得技能點 +1");need=100+(state.level-1)*65}if(reason)console.info("XP",amount,reason);renderHud();saveGame(true)}
 function consume(item,meter,amount,message){if(state[item]<1){notify(item==="food"?"沒有食物":"沒有飲水");return}state[item]--;state[meter]=Math.min(100,state[meter]+amount);notify(message);renderHud()}
 function saveGame(force=false){
  const now=Date.now();if(!force&&now-lastSave<12000)return;lastSave=now;
- try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest,loot:loot.map(l=>l.taken)}));}catch(e){console.warn("Save unavailable",e)}
+ try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest,level:state.level,xp:state.xp,skillPoints:state.skillPoints,perkDamage:state.perkDamage,perkVitality:state.perkVitality,perkStamina:state.perkStamina,perkStealth:state.perkStealth,kills:state.kills,loot:loot.map(l=>l.taken)}));}catch(e){console.warn("Save unavailable",e)}
 }
 function loadGame(){
- try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","medkits","wood","food","water","day","dayCount","quest"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(BABYLON.Scalar.Clamp(s.player.x,-78,78),0,BABYLON.Scalar.Clamp(s.player.z,-78,78));if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
+ try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","medkits","wood","food","water","day","dayCount","quest","level","xp","skillPoints","perkDamage","perkVitality","perkStamina","perkStealth","kills"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(BABYLON.Scalar.Clamp(s.player.x,-78,78),0,BABYLON.Scalar.Clamp(s.player.z,-78,78));if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
 }
 function renderHud(){
  for(const [id,v] of [["hp",state.hp],["stamina",state.stamina],["infection",state.inf],["hunger",state.hunger],["thirst",state.thirst]]){const n=el(id);if(n)n.style.width=Math.max(0,Math.min(100,v))+"%"}
  const items=el("items");if(items)items.textContent="繃帶 "+state.bandage+" · 電池 "+state.battery+" · 零件 "+state.parts;
- for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts]]){const n=el(id);if(n)n.textContent=v}
+ const skill=el("skillSummary");if(skill)skill.textContent="等級 "+state.level+" · 經驗 "+state.xp+"/"+(100+(state.level-1)*65)+" · 技能點 "+state.skillPoints+" · 擊殺 "+state.kills;for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts]]){const n=el(id);if(n)n.textContent=v}
 }
 function update(dt){
  if(!running||dead)return;
@@ -137,7 +139,7 @@ function update(dt){
  let move=forward.scale(input.y).add(right.scale(input.x));if(move.length()>1)move.normalize();
  const sprint=keys.run&&state.stamina>1&&move.length()>.1;
  const speed=sprint?6.1:3.15;
- if(sprint)state.stamina=Math.max(0,state.stamina-21*dt);else state.stamina=Math.min(100,state.stamina+10*dt);
+ if(sprint)state.stamina=Math.max(0,state.stamina-(21-state.perkStamina*2)*dt);else state.stamina=Math.min(100,state.stamina+(10+state.perkStamina*1.5)*dt);
  const next=player.position.add(move.scale(speed*dt));
  // Conservative collision volumes for major structures and the safehouse.
  const blocked=[[-24,42,7.8,6.8],[28,24,5.2,4.8]];
@@ -167,7 +169,7 @@ function interact(){
 function attack(){
  if(!running||dead)return;const now=performance.now();if(now-lastAttackAt<650)return;if(state.stamina<7){notify("體力不足，無法攻擊");return}lastAttackAt=now;state.stamina=Math.max(0,state.stamina-7);
  let target=null,dist=2.8;for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);if(d<dist){dist=d;target=c}}
- if(target){sound("hit");target.hp--;target.root.scaling.set(.9,.94,.9);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},120);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=100;notify("感染體已被擊倒：+100 分")}else notify("攻擊命中！感染體仍有威脅")}else notify("距離太遠，攻擊落空");renderHud();
+ if(target){sound("hit");target.hp--;target.root.scaling.set(.9,.94,.9);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},120);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=100;state.kills++;awardXP(target.boss?180:45,"melee kill");notify("感染體已被擊倒：+100 分")}else notify("攻擊命中！感染體仍有威脅")}else notify("距離太遠，攻擊落空");renderHud();
 }
 function hide(){if(!running)return;hidden=!hidden;notify(hidden?"你壓低身體躲入陰影。":"你離開了藏身位置。")}
 function dodge(){if(!running||dead||dodgeCooldown>0||state.stamina<18)return;const forward=new BABYLON.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.addInPlace(forward.scale(-2.8));state.stamina-=18;invulnerableUntil=performance.now()+520;dodgeCooldown=1.15;sound("dodge");notify("快速翻滾：短暫無敵")}
@@ -175,16 +177,16 @@ function toggleFlashlight(){if(!running)return;flashlightOn=!flashlightOn;if(fla
 
 
 // ===== QUEST, FIREARM, WORLD EVENTS & ACCESSIBILITY PASS =====
-Object.assign(state,{quest:0,shots:0,dayCount:17});
+Object.assign(state,{quest:0,shots:0,dayCount:17,level:1,xp:0,skillPoints:0,perkDamage:0,perkVitality:0,perkStamina:0,perkStealth:0,kills:0,noise:0});
 let weatherClock=0,windPhase=0,flashUntil=0,invulnerableUntil=0,dodgeCooldown=0,flashlight=null,flashlightOn=false,postPipeline=null;
 function questCheck(){
  const foodWater=state.food>=2&&state.water>=2;
- if(state.quest===0&&foodWater){state.quest=1;notify("任務更新：補給已足夠。前往東側安全屋。");saveGame(true)}
+ if(state.quest===0&&foodWater){state.quest=1;awardXP(80,"supply objective");notify("任務更新：補給已足夠。前往東側安全屋。");saveGame(true)}
  if(state.quest===1&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,24))<8){
-  state.quest=2;state.hp=Math.min(100,state.hp+20);state.stamina=100;notify("安全屋已抵達。生命與體力恢復。新目標：調查西側研究站。");saveGame(true)
+  state.quest=2;awardXP(120,"safehouse reached");state.hp=Math.min(100,state.hp+20);state.stamina=100;notify("安全屋已抵達。生命與體力恢復。新目標：調查西側研究站。");saveGame(true)
  }
  if(state.quest===2&&BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42))<10&&state.battery>=2&&state.parts>=3&&creatures.filter(c=>c.boss).every(c=>c.hp<=0)){
-  state.quest=3;notify("研究站終端已啟動。感染源資料已回收。");saveGame(true);
+  state.quest=3;awardXP(250,"campaign complete");notify("研究站終端已啟動。感染源資料已回收。");saveGame(true);
   const v=el("victory");if(v)v.classList.remove("hidden");running=false;
  }
 }
@@ -197,7 +199,7 @@ function fireWeapon(){
  const origin=player.position.add(new BABYLON.Vector3(0,1.5,0));
  const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));
  for(const c of creatures){if(c.hp<=0)continue;const delta=c.root.position.add(new BABYLON.Vector3(0,1.4,0)).subtract(origin);const d=delta.length();if(d>best)continue;delta.normalize();const dot=BABYLON.Vector3.Dot(forward,delta);if(dot>.91){best=d;target=c}}
- if(target){sound("shot");target.hp-=2;target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
+ if(target){sound("shot");target.hp-=2;target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;state.kills++;awardXP(target.boss?220:55,"ranged kill");notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
  else notify("槍聲在霧中迴盪，未命中目標。");
  renderHud();saveGame(true);
 }
@@ -221,7 +223,7 @@ function update(dt){
  camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
  state.near=null;let nearest=999;
  for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;
-  if(!hidden&&d<30){c.alert=Math.min(1,c.alert+dt*1.8);const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8){c.root.position.addInPlace(dir.scale(c.speed*dt*(d>14?.72:1)));if(c.visualAnimations){const w=c.visualAnimations.find(a=>/walk/i.test(a.name));if(w&&!w.isPlaying){c.visualAnimations.forEach(a=>a.stop());w.start(true)}}}else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;if(c.visualAnimations){const a=c.visualAnimations.find(g=>/attack|bite/i.test(g.name));if(a){c.visualAnimations.forEach(g=>g.stop());a.start(false,1,a.from,a.to)}}if(performance.now()>invulnerableUntil){state.hp=Math.max(0,state.hp-10);state.inf=Math.min(100,state.inf+2.5);notify("感染體撲向你！")}else{notify("你閃避了感染體攻擊！")}if(state.hp<=0)endGame()}}}
+  if(!hidden&&d<Math.max(10,30-state.perkStealth*3)){c.alert=Math.min(1,c.alert+dt*1.8);const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8){c.root.position.addInPlace(dir.scale(c.speed*dt*(d>14?.72:1)));if(c.visualAnimations){const w=c.visualAnimations.find(a=>/walk/i.test(a.name));if(w&&!w.isPlaying){c.visualAnimations.forEach(a=>a.stop());w.start(true)}}}else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;if(c.visualAnimations){const a=c.visualAnimations.find(g=>/attack|bite/i.test(g.name));if(a){c.visualAnimations.forEach(g=>g.stop());a.start(false,1,a.from,a.to)}}if(performance.now()>invulnerableUntil){state.hp=Math.max(0,state.hp-(10+state.perkVitality*-1.2));state.inf=Math.min(100,state.inf+2.5);notify("感染體撲向你！")}else{notify("你閃避了感染體攻擊！")}if(state.hp<=0)endGame()}}}
   if(d>=30){const patrol=c.home.add(new BABYLON.Vector3(Math.sin(c.phase*.16)*4,0,Math.cos(c.phase*.13)*4));const pd=patrol.subtract(c.root.position);pd.y=0;if(pd.length()>.4){pd.normalize();c.root.position.addInPlace(pd.scale(c.speed*.24*dt));c.root.rotation.y=Math.atan2(pd.x,pd.z);if(c.visualAnimations){const idle=c.visualAnimations.find(a=>/idle/i.test(a.name));if(idle&&!idle.isPlaying){c.visualAnimations.forEach(a=>a.stop());idle.start(true)}}}}if(d<3.1&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}
  }
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
@@ -245,13 +247,13 @@ function interact(){
 function hide(){if(!running)return;hidden=!hidden;notify(hidden?"你壓低身體躲入陰影。":"你離開了藏身位置。")}
 function injectSurvivalUI(){
  const hud=el("hud"),panel=document.createElement("div");panel.id="survivalPanel";panel.className="panel hidden";
- panel.innerHTML='<button id="closeSurvival">關閉</button><h3>生存背包</h3><div class="survival-grid"><div><b>食物</b><span id="foodCount">0</span></div><div><b>飲水</b><span id="waterCount">0</span></div><div><b>藥品</b><span id="medCount">0</span></div><div><b>彈藥</b><span id="ammoCount">12</span></div><div><b>木材</b><span id="woodCount">0</span></div><div><b>零件</b><span id="partCount">0</span></div></div><div class="craft-row"><button id="eatBtn">食用口糧</button><button id="drinkBtn">飲用淨水</button><button id="healBtn">使用急救包</button><button id="bandageBtn">使用繃帶</button><button id="craftAmmoBtn">製作彈藥（零件×2、木材×1）</button><button id="craftBtn">製作急救包（零件×3）</button></div><p id="craftHint">探索物資箱，維持生命、飢餓與口渴指標。</p>';
+ panel.innerHTML='<button id="closeSurvival">關閉</button><h3>生存背包</h3><div class="survival-grid"><div><b>食物</b><span id="foodCount">0</span></div><div><b>飲水</b><span id="waterCount">0</span></div><div><b>藥品</b><span id="medCount">0</span></div><div><b>彈藥</b><span id="ammoCount">12</span></div><div><b>木材</b><span id="woodCount">0</span></div><div><b>零件</b><span id="partCount">0</span></div></div><div class="craft-row"><button id="eatBtn">食用口糧</button><button id="drinkBtn">飲用淨水</button><button id="healBtn">使用急救包</button><button id="bandageBtn">使用繃帶</button><button id="craftAmmoBtn">製作彈藥（零件×2、木材×1）</button><button id="craftBtn">製作急救包（零件×3）</button><button id="skillsBtn">角色技能</button></div><div id="skillPanel" class="skill-panel hidden"><h4>倖存者技能樹</h4><p id="skillSummary">等級 1 · 技能點 0</p><div class="craft-row"><button id="perkDamage">精準打擊</button><button id="perkVitality">強韌體魄</button><button id="perkStamina">耐力訓練</button><button id="perkStealth">潛行專精</button></div></div><p id="craftHint">探索物資箱，維持生命、飢餓與口渴指標。</p>';
  hud.appendChild(panel);el("inventory").insertAdjacentHTML("beforeend",'<button id="bagBtn" class="bag-button">背包</button>');
  document.querySelector(".stats").insertAdjacentHTML("beforeend",'<div><label>飢餓</label><div class="meter hunger"><i id="hunger"></i></div></div><div><label>口渴</label><div class="meter thirst"><i id="thirst"></i></div></div>');
  el("bagBtn").onclick=()=>panel.classList.remove("hidden");el("closeSurvival").onclick=()=>panel.classList.add("hidden");
  el("eatBtn").onclick=()=>consume("food","hunger",38,"你吃下了口糧。");el("drinkBtn").onclick=()=>consume("water","thirst",42,"你喝下了乾淨的水。");
  el("bandageBtn").onclick=()=>{if(state.bandage<1){notify("沒有繃帶");return}state.bandage--;state.hp=Math.min(100,state.hp+22);state.inf=Math.max(0,state.inf-8);notify("繃帶包紮完成：生命 +22，感染 -8");renderHud();saveGame(true)};el("craftAmmoBtn").onclick=()=>{if(state.parts<2||state.wood<1){notify("材料不足：需要零件×2、木材×1");return}state.parts-=2;state.wood--;state.ammo+=8;notify("彈藥製作完成：+8");renderHud();saveGame(true)};el("healBtn").onclick=()=>{if(state.medkits<1){notify("沒有急救包");return}state.medkits--;state.hp=Math.min(100,state.hp+45);notify("生命恢復 45 點");renderHud();saveGame(true)};el("bandageBtn").onclick=()=>{if(state.bandage<1){notify("沒有繃帶");return}state.bandage--;state.hp=Math.min(100,state.hp+22);state.inf=Math.max(0,state.inf-8);notify("繃帶包紮完成：生命 +22，感染 -8");renderHud();saveGame(true)};el("craftAmmoBtn").onclick=()=>{if(state.parts<2||state.wood<1){notify("材料不足：需要零件×2、木材×1");return}state.parts-=2;state.wood--;state.ammo+=8;notify("彈藥製作完成：+8");renderHud();saveGame(true)};
- el("craftBtn").onclick=()=>{if(state.parts<3){notify("零件不足，需要 3 個零件");return}state.parts-=3;state.medkits++;notify("製作完成：急救包 ×1");renderHud();saveGame(true)};
+ el("skillsBtn").onclick=()=>el("skillPanel").classList.toggle("hidden");el("perkDamage").onclick=()=>buyPerk("perkDamage","精準打擊");el("perkVitality").onclick=()=>buyPerk("perkVitality","強韌體魄");el("perkStamina").onclick=()=>buyPerk("perkStamina","耐力訓練");el("perkStealth").onclick=()=>buyPerk("perkStealth","潛行專精");el("craftBtn").onclick=()=>{if(state.parts<3){notify("零件不足，需要 3 個零件");return}state.parts-=3;state.medkits++;notify("製作完成：急救包 ×1");renderHud();saveGame(true)};
 }
 function consume(item,meter,amount,message){if(state[item]<1){notify(item==="food"?"沒有食物":"沒有飲水");return}state[item]--;state[meter]=Math.min(100,state[meter]+amount);notify(message);renderHud();saveGame(true)}
 
