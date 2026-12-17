@@ -30,7 +30,7 @@
   }
  }catch(e){console.warn("旧版离线缓存清理失败",e)}
  const script=document.createElement("script");
- script.src="./boot.js?v=20261218-bootfix1";
+ script.src="./boot.js?v=20261218-mobilefix1";
  script.onerror=()=>{const p=document.getElementById("loading");if(p){p.classList.remove("hidden");p.innerHTML="<div class='load-title'>霧疫 <span>啟動檔案無法載入</span></div><p style='padding:18px;text-align:center'>boot.js 無法從網站讀取。請檢查 GitHub Pages 部署檔案。</p>"}};
  document.body.appendChild(script);
 })();
