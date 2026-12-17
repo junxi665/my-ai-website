@@ -460,7 +460,7 @@ async function upgradeForestModels(){
   for(let i=0;i<treeRoots.length;i++){
    const item=treeRoots[i];item.root.getChildMeshes().forEach(m=>m.dispose());
    const instance=container.instantiateModelsToScene(name=>"conifer-"+i+"-"+name,true);
-   const root=instance.rootNodes[0];if(root){root.parent=item.root;root.position.set(0,0,0);root.scaling.set(.62,.62,.62);root.getChildMeshes().forEach(m=>{m.isPickable=false;m.freezeWorldMatrix()})}
+   const root=instance.rootNodes[0];if(root){root.parent=item.root;root.position.set(0,0,0);root.scaling.set(.62,.62,.62);root.isPickable=false;root.freezeWorldMatrix();root.getChildMeshes().forEach(m=>{m.isPickable=false;m.freezeWorldMatrix()})}
   }
  }catch(e){console.warn("Forest conifer model unavailable; procedural trees retained",e)}
 }
