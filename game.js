@@ -218,7 +218,7 @@ async function upgradeZombieModels(){
   const template=result.meshes[0];template.setEnabled(false);
   for(let i=0;i<creatures.length;i++){
    const c=creatures[i];c.root.getChildMeshes().forEach(m=>m.dispose());
-   const model=template.clone("infected-realistic-"+i,c.root,true);
+   const model=template.clone("infected-realistic-"+i,c.root,false);
    if(model){model.setEnabled(true);model.scaling.set(.98,.98,.98);model.position.set(0,0,0)}
   }
   notify("高精度感染體模型已載入。");
