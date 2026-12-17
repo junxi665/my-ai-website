@@ -12,13 +12,28 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate HTML and JavaScript module
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected exactly one inline module script, found {len(scripts)}")
+          Path("/tmp/ailab-module.mjs").write_text(scripts[0], encoding="utf-8")
+          required = ["id=\"scene\"", "id=\"sendBtn\"", "id=\"cameraBtn\"", "id=\"evaluationReport\""]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing required interface hooks: " + ", ".join(missing))
+          print(f"HTML structure preflight passed; {len(html)} characters; one module script.")
+          PY
+          node --check /tmp/ailab-module.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
@@ -30,3 +45,6 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
