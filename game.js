@@ -274,6 +274,21 @@ function addPauseMenu(){
  window.addEventListener("keydown",e=>{if(e.code==="Escape"&&running)btn.click()});
 }
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{running=true;paused=false;el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+
+async function upgradeZombieModels(){
+ try{
+  const result=await BABYLON.SceneLoader.ImportMeshAsync("","https://cdn.mint.gg/owned-artifacts/","1f604a50d0a0296f3afe2f4aa36802a50fdd724d8ae5e028c672a520f18a05bd",scene);
+  const template=result.meshes.find(m=>m.name!=="__root__")||result.meshes[0];
+  template.setEnabled(false);
+  for(let i=0;i<creatures.length;i++){
+   const c=creatures[i];c.root.getChildMeshes().forEach(m=>m.dispose());
+   const model=template.clone("infected-textured-"+i,c.root,false);
+   if(model){model.setEnabled(true);model.position.set(0,0,0);model.scaling.set(.9,.9,.9);model.rotation.y=Math.PI}
+  }
+  notify("感染體外觀資產已載入。");
+ }catch(err){console.warn("CC0 zombie GLB unavailable; using built-in fallback",err)}
+}
+
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();upgradeZombieModels();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{running=true;paused=false;el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
