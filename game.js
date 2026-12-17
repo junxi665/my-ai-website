@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],researchAnchor=null,researchFallbackMeshes=[],researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false,researchLoadStarted=false;
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,frontierShadow=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],researchAnchor=null,researchFallbackMeshes=[],researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false,researchLoadStarted=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const STORY_LOGS=[
@@ -156,7 +156,7 @@ makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-
 createLoot(5,-2,"bandage");createLoot(-8,12,"battery");createLoot(22,17,"parts");createLoot(-29,35,"battery");createLoot(34,28,"bandage");createLoot(0,42,"parts");createLoot(-12,-18,"food");createLoot(17,-24,"water");createLoot(43,12,"food");createLoot(-42,18,"water");createLoot(31,42,"wood");createLoot(-8,-38,"wood");createLoot(54,42,"filter");createLoot(16,-34,"battery");createLoot(20,-35,"parts");createLoot(-56,-24,"filter");createLoot(8,62,"flare");createLoot(-48,4,"medkit");createLoot(-34,8,"intel");createLoot(30,35,"intel");createLoot(-18,54,"intel");addAmmoCrates();
 const campSign=box("scavenger camp marker",[48,1.1,37],[1.1,2.2,.12],rust);campBeacon=new BABYLON.PointLight("scavenger camp beacon",new BABYLON.Vector3(48,2.5,37),scene);campBeacon.diffuse=new BABYLON.Color3(.3,.85,.6);campBeacon.intensity=.45;campBeacon.range=10;
  const relay=box("emergency radio relay",[16,1.2,-28],[.7,2.4,.7],rust);const relayLamp=new BABYLON.PointLight("radio relay beacon",new BABYLON.Vector3(16,2.8,-28),scene);relayLamp.diffuse=new BABYLON.Color3(.2,.7,.95);relayLamp.intensity=.35;relayLamp.range=8;
- const shadow=new BABYLON.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;shadow.addShadowCaster(player.getChildMeshes()[0]);
+ frontierShadow=new BABYLON.ShadowGenerator(1024,sun);frontierShadow.useBlurExponentialShadowMap=true;frontierShadow.blurKernel=16;frontierShadow.addShadowCaster(player.getChildMeshes()[0]);
  try{postPipeline=new BABYLON.DefaultRenderingPipeline("frontier-cinematic",true,scene,[camera]);postPipeline.fxaaEnabled=true;postPipeline.bloomEnabled=true;postPipeline.bloomThreshold=.82;postPipeline.bloomWeight=.16;postPipeline.bloomKernel=48;postPipeline.imageProcessingEnabled=true;postPipeline.imageProcessing.contrast=1.12;postPipeline.imageProcessing.exposure=1.05;postPipeline.chromaticAberrationEnabled=true;postPipeline.chromaticAberration.aberrationAmount=2;postPipeline.grainEnabled=true;postPipeline.grain.intensity=8;postPipeline.grain.animated=true;}catch(e){console.warn("Optional post processing unavailable",e)}
  flashlight=new BABYLON.SpotLight("survivor flashlight",new BABYLON.Vector3(0,1.8,0),new BABYLON.Vector3(0,-.08,1),Math.PI/5,10,scene);flashlight.parent=player;flashlight.position.set(0,1.75,.2);flashlight.intensity=0;flashlight.range=34;flashlight.diffuse=new BABYLON.Color3(.78,.88,1);weaponFlash=new BABYLON.PointLight("weapon muzzle flash",new BABYLON.Vector3(.34,1.22,1.05),scene);weaponFlash.parent=player;weaponFlash.intensity=0;weaponFlash.range=7;weaponFlash.diffuse=new BABYLON.Color3(1,.58,.22);
 }
@@ -411,7 +411,7 @@ async function upgradeZombieModels(){
   const instance=container.instantiateModelsToScene(name=>label+"-"+name+"-"+Math.random().toString(36).slice(2),true);
   const root=instance.rootNodes[0];
   if(root){root.parent=creature.root;root.position.set(0,0,0);root.scaling.set(scale,scale,scale);creature.visualRoot=root}
-  creature.visualAnimations=instance.animationGroups||[];
+  creature.visualAnimations=instance.animationGroups||[];if(frontierShadow)creature.root.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));
   playAnim(creature.visualAnimations,"idle");
  };
  try{
@@ -419,7 +419,7 @@ async function upgradeZombieModels(){
   const p=survivor.instantiateModelsToScene(name=>"survivor-"+name,true);
   player.getChildMeshes().forEach(m=>m.dispose());
   const playerRoot=p.rootNodes[0];if(playerRoot){playerRoot.parent=player;playerRoot.position.set(0,0,0);playerRoot.scaling.set(1,1,1)}
-  playerAnimations=p.animationGroups||[];playAnim(playerAnimations,"Idle");
+  playerAnimations=p.animationGroups||[];if(frontierShadow)player.getChildMeshes().forEach(m=>frontierShadow.addShadowCaster(m));playAnim(playerAnimations,"Idle");
  }catch(err){console.warn("Survivor model unavailable; fallback retained",err)}
  const jobs=[
   {type:0,url:"https://vinish-models.pages.dev/zombies/zombie-walker.glb",name:"infected-walker",scale:1},
