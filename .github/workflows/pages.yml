@@ -25,6 +25,7 @@ jobs:
         run: |
           node --check boot.js
           node --check game.js
+          node scripts/verify-ui.mjs
       - name: Verify required game files
         run: |
           test -s index.html
