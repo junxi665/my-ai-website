@@ -341,7 +341,7 @@ function update(dt){
 function interact(){
  if(!state.near){notify("附近沒有可拾取的物資");return}
  if(state.near.kind==="loot"){const l=state.near.obj;l.taken=true;l.root.getChildMeshes().forEach(m=>m.dispose());l.root.dispose();
-  const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++,ammo:()=>state.ammo+=8,filter:()=>state.filters++,flare:()=>state.flares++,medkit:()=>state.medkits++};(pool[l.type]||pool.parts)();
+  const pool={bandage:()=>state.bandage++,battery:()=>state.battery++,parts:()=>state.parts++,food:()=>state.food++,water:()=>state.water++,wood:()=>state.wood++,ammo:()=>state.ammo+=8,filter:()=>state.filters++,flare:()=>state.flares++,medkit:()=>state.medkits++,intel:()=>{}};(pool[l.type]||pool.parts)();if(l.type==="intel"){const entry=STORY_LOGS[l.logIndex];if(entry&&!state.journal.includes(entry)){state.journal.push(entry);state.intel=state.journal.length;awardXP(70,"research archive");notify("已回收研究檔案："+state.intel+"/3")}else notify("這份研究檔案已讀取。")}
   notify("已收集："+({bandage:"繃帶",battery:"電池",parts:"機械零件",food:"口糧",water:"飲用水",wood:"木材",ammo:"彈藥",filter:"濾毒芯",flare:"信號彈",medkit:"急救包"}[l.type]||"物資"));state.near=null;renderHud();saveGame(true)}
  else if(state.near.kind==="monster")attack();
  else if(state.near.kind==="trader"){if(state.parts<2){notify("拾荒者營地交易：需要機械零件×2，可換急救包×1與彈藥×6。");return}state.parts-=2;state.medkits++;state.ammo+=6;state.campTrades=(state.campTrades||0)+1;awardXP(35,"scavenger trade");notify("交易完成：急救包×1、彈藥×6。");renderHud();saveGame(true);state.near=null;}
