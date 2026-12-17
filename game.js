@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,weaponReloading=false,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,frontierShadow=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],researchAnchor=null,researchFallbackMeshes=[],researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false,researchLoadStarted=false;
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,weaponReloading=false,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,frontierShadow=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,safehouseAnchor=null,safehouseFallbackMeshes=[],safehouseMeshes=[],researchAnchor=null,researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,safehouseLoadStarted=false,researchLoadStarted=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const ATMOS_COLORS={nightFog:new BABYLON.Color3(.075,.105,.13),stormFog:new BABYLON.Color3(.22,.29,.3),dayFog:new BABYLON.Color3(.38,.46,.42),nightSky:new BABYLON.Color4(.025,.04,.055,1),stormSky:new BABYLON.Color4(.19,.25,.27,1),daySky:new BABYLON.Color4(.38,.46,.43,1),nightAmbient:new BABYLON.Color3(.1,.13,.17),dayAmbient:new BABYLON.Color3(.3,.3,.3)};
@@ -163,7 +163,7 @@ const lab=box("research station fallback",[-24,2,42],[13,4.2,10],stone);const la
 player=createPlayer();camera.lockedTarget=player;
 makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-8,1);makeMonster(-48,58,2);makeMonster(64,-48,0);makeMonster(-62,50,0);makeMonster(58,58,1);makeMonster(-58,-52,0);makeMonster(2,72,1);
 createLoot(5,-2,"bandage");createLoot(-8,12,"battery");createLoot(22,17,"parts");createLoot(-29,35,"battery");createLoot(34,28,"bandage");createLoot(0,42,"parts");createLoot(-12,-18,"food");createLoot(17,-24,"water");createLoot(43,12,"food");createLoot(-42,18,"water");createLoot(31,42,"wood");createLoot(-8,-38,"wood");createLoot(54,42,"filter");createLoot(16,-34,"battery");createLoot(20,-35,"parts");createLoot(-56,-24,"filter");createLoot(8,62,"flare");createLoot(-48,4,"medkit");createLoot(-34,8,"intel");createLoot(30,35,"intel");createLoot(-18,54,"intel");addAmmoCrates();
-const campSign=box("scavenger camp marker",[48,1.1,37],[1.1,2.2,.12],rust);campBeacon=new BABYLON.PointLight("scavenger camp beacon",new BABYLON.Vector3(48,2.5,37),scene);campBeacon.diffuse=new BABYLON.Color3(.3,.85,.6);campBeacon.intensity=.45;campBeacon.range=10;
+const traderSign=box("research outpost trader sign",[-18,1.1,34],[1.1,2.2,.12],rust);const traderBeacon=new BABYLON.PointLight("outpost trader beacon",new BABYLON.Vector3(-18,2.5,34),scene);traderBeacon.diffuse=new BABYLON.Color3(.3,.85,.6);traderBeacon.intensity=.45;traderBeacon.range=10;
  const relay=box("emergency radio relay",[16,1.2,-28],[.7,2.4,.7],rust);const relayLamp=new BABYLON.PointLight("radio relay beacon",new BABYLON.Vector3(16,2.8,-28),scene);relayLamp.diffuse=new BABYLON.Color3(.2,.7,.95);relayLamp.intensity=.35;relayLamp.range=8;
  frontierShadow=new BABYLON.ShadowGenerator(1024,sun);frontierShadow.useBlurExponentialShadowMap=true;frontierShadow.blurKernel=16;frontierShadow.addShadowCaster(player.getChildMeshes()[0]);
  try{postPipeline=new BABYLON.DefaultRenderingPipeline("frontier-cinematic",true,scene,[camera]);postPipeline.fxaaEnabled=true;postPipeline.bloomEnabled=true;postPipeline.bloomThreshold=.82;postPipeline.bloomWeight=.16;postPipeline.bloomKernel=48;postPipeline.imageProcessingEnabled=true;postPipeline.imageProcessing.contrast=1.12;postPipeline.imageProcessing.exposure=1.05;postPipeline.chromaticAberrationEnabled=true;postPipeline.chromaticAberration.aberrationAmount=2;postPipeline.grainEnabled=true;postPipeline.grain.intensity=8;postPipeline.grain.animated=true;}catch(e){console.warn("Optional post processing unavailable",e)}
@@ -218,14 +218,11 @@ function loadGame(){
 
 function updateLandmarkVisibility(){
  if(!player)return;
- const campDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(48,0,48));if(!campLoadStarted&&campDistance<62*62){campLoadStarted=true;loadScavengerCamp()}
- const campShow=!!campAnchor&&campDistance<30*30;
- for(const mesh of campMeshes)mesh.isVisible=campShow;
  const safeDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(28,0,24));if(!safehouseLoadStarted&&safeDistance<35*35){safehouseLoadStarted=true;loadSafehouseScene()}
- const safeShow=!!safehouseAnchor&&safeDistance<30*30;
- for(const mesh of safehouseMeshes)mesh.isVisible=safeShow;
- const labDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,42));if(!researchLoadStarted&&labDistance<48*48){researchLoadStarted=true;loadResearchLabModular()}
- const labShow=!!researchAnchor&&labDistance<38*38;for(const mesh of researchMeshes)mesh.isVisible=labShow;if(researchAnchor&&!researchDoorOpen&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,35))<13*13){const door=researchDoorAnimations.find(a=>/open/i.test(a.name));if(door)door.start(false);researchDoorOpen=true}
+ const safeShow=!!safehouseAnchor&&safeDistance<30*30;for(const mesh of safehouseMeshes)mesh.isVisible=safeShow;
+ const labDistance=BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,42));if(!researchLoadStarted&&labDistance<48*48){researchLoadStarted=true;loadResearchOutpost()}
+ const labShow=!!researchAnchor&&labDistance<38*38;for(const mesh of researchMeshes)mesh.isVisible=labShow;
+ if(researchAnchor&&!researchDoorOpen&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(-24,0,35))<13*13){const door=researchDoorAnimations.find(a=>/open/i.test(a.name));if(door)door.start(false);researchDoorOpen=true}
 }
 
 
@@ -317,7 +314,7 @@ function update(dt){
  }
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
   if(!state.radioDone){const rd=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(16,0,-28));if(rd<3.2&&rd<nearest){nearest=rd;state.near={kind:"radio"}}}
-  const campDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(48,0,37));if(campDistance<3.4&&campDistance<nearest){nearest=campDistance;state.near={kind:"trader"}}
+  const traderDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-18,0,34));if(traderDistance<3.4&&traderDistance<nearest){nearest=traderDistance;state.near={kind:"trader"}}
   const safeDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,19));if(safeDistance<5.4&&safeDistance<nearest){nearest=safeDistance;state.near={kind:"safehouse"}}
   const purifierDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(31.2,0,22.4));if(purifierDistance<3.4&&purifierDistance<nearest){nearest=purifierDistance;state.near={kind:"purifier"}}
   const terminalDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,35));if(state.quest===2&&terminalDistance<3.8&&terminalDistance<nearest){nearest=terminalDistance;state.near={kind:"terminal"}}
@@ -360,7 +357,7 @@ function consume(item,meter,amount,message){if(state[item]<1){notify(item==="foo
 // ===== MAP, QUEST LOG, AMMO CACHE AND WORLD FEEDBACK =====
 function buildTacticalMap(){
  const panel=el("mapPanel");
- panel.innerHTML='<button id="closeMap">關閉</button><h3>隔離區戰術地圖</h3><p id="mapCoords">座標：0 / 0</p><canvas id="tacticalMap" width="560" height="420"></canvas><div class="map-legend"><span>● 你的位置</span><span>▲ 感染體</span><span>■ 補給箱</span><span>◆ 目標地點</span><span>● 研究檔案</span><span>● 拾荒者營地</span></div><p>安全屋：東側林線。研究站：西南側舊實驗區。探索時注意霧區視線。</p>';
+ panel.innerHTML='<button id="closeMap">關閉</button><h3>隔離區戰術地圖</h3><p id="mapCoords">座標：0 / 0</p><canvas id="tacticalMap" width="560" height="420"></canvas><div class="map-legend"><span>● 你的位置</span><span>▲ 感染體</span><span>■ 補給箱</span><span>◆ 目標地點</span><span>● 研究檔案</span><span>● 研究站交易點</span></div><p>安全屋：東側林線。研究站：西南側舊實驗區。探索時注意霧區視線。</p>';
  el("closeMap").onclick=()=>panel.classList.add("hidden");
 }
 function drawTacticalMap(){
@@ -376,7 +373,7 @@ function drawTacticalMap(){
  ctx.fillStyle="#c7d5c8";ctx.fillRect(px(-24)-3,py(42)-3,6,6);
  for(const l of loot)if(!l.taken){ctx.fillStyle=l.type==="intel"?"#69dce2":"#a5ad79";ctx.fillRect(px(l.root.position.x)-3,py(l.root.position.z)-3,6,6)}
  for(const m of creatures)if(m.hp>0){ctx.fillStyle="#d26b62";ctx.beginPath();ctx.moveTo(px(m.root.position.x),py(m.root.position.z)-5);ctx.lineTo(px(m.root.position.x)-4,py(m.root.position.z)+4);ctx.lineTo(px(m.root.position.x)+4,py(m.root.position.z)+4);ctx.fill()}
- ctx.fillStyle="#6bd49a";ctx.fillRect(px(48)-5,py(37)-5,10,10);ctx.fillStyle=state.radioDone?"#5ec8e8":"#e6c66f";ctx.fillRect(px(16)-4,py(-28)-4,8,8);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),6,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#6bd49a";ctx.fillRect(px(-18)-5,py(34)-5,10,10);ctx.fillStyle=state.radioDone?"#5ec8e8":"#e6c66f";ctx.fillRect(px(16)-4,py(-28)-4,8,8);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),6,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(px(player.position.x),py(player.position.z),12,0,Math.PI*2);ctx.stroke();
  const coords=el("mapCoords");if(coords)coords.textContent="座標："+Math.round(player.position.x)+" / "+Math.round(player.position.z);
 }
@@ -485,25 +482,16 @@ async function loadWeaponModel(){
   weaponAnimations=instance.animationGroups||[];
  }catch(e){console.warn("Rifle model unavailable; hitscan weapon remains active",e)}
 }
-async function loadResearchLabModular(){
+async function loadResearchOutpost(){
  try{
-  const ids=["32605","32606","32607","32608","32609","32611","32615"];
-  const loaded=await Promise.all(ids.map(id=>BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/"+id+"/v1/","model.glb",scene)));
-  const byId=Object.fromEntries(ids.map((id,i)=>[id,loaded[i]]));
-  researchAnchor=new BABYLON.TransformNode("modular research station",scene);researchAnchor.position.set(-24,0,42);
-  const place=(id,label,x,y,z,rot=0)=>{
-   const inst=byId[id].instantiateModelsToScene(name=>"lab-"+label+"-"+name+"-"+Math.random().toString(36).slice(2),true);
-   const root=inst.rootNodes[0];if(root){root.parent=researchAnchor;root.position.set(x,y,z);root.rotation.y=rot}if(id==="32608")researchDoorAnimations=inst.animationGroups||[];
-  };
-  place("32608","front-door",-2,0,-4,0);place("32611","front-boarded-window",2,0,-4,0);
-  place("32609","rear-concrete",-2,0,4,Math.PI);place("32605","rear-steel",2,0,4,Math.PI);
-  place("32605","left-steel",-4,0,-2,Math.PI/2);place("32609","left-concrete",-4,0,2,Math.PI/2);
-  place("32607","right-window",4,0,-2,-Math.PI/2);place("32605","right-steel",4,0,2,-Math.PI/2);
-  place("32606","corner-nw",-4,0,-4,0);place("32606","corner-ne",4,0,-4,0);place("32606","corner-sw",-4,0,4,0);place("32606","corner-se",4,0,4,0);
-  place("32615","roof-a",-2,3.15,-2,0);place("32615","roof-b",2,3.15,-2,0);place("32615","roof-c",-2,3.15,2,0);place("32615","roof-d",2,3.15,2,0);
+  const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32712/v1/","model.glb",scene);
+  const instance=container.instantiateModelsToScene(name=>"fortified-research-outpost-"+name,true);
+  researchAnchor=new BABYLON.TransformNode("fortified research outpost anchor",scene);researchAnchor.position.set(-24,0,42);researchAnchor.scaling.set(.56,.56,.56);
+  for(const root of instance.rootNodes)root.parent=researchAnchor;
+  researchDoorAnimations=instance.animationGroups||[];
   for(const mesh of researchFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
-  for(const mesh of scene.meshes){if(mesh.isDescendantOf(researchAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;researchMeshes.push(mesh)}}
- }catch(e){console.warn("Modular research station assets unavailable; fallback building retained",e)}
+  for(const mesh of scene.meshes){if(mesh.isDescendantOf(researchAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;researchMeshes.push(mesh);mesh.freezeWorldMatrix()}}
+ }catch(e){console.warn("Fortified research outpost asset unavailable; modular fallback building retained",e)}
 }
 async function loadSafehouseScene(){
  try{
@@ -516,17 +504,6 @@ async function loadSafehouseScene(){
   for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;safehouseMeshes.push(mesh);mesh.freezeWorldMatrix()}}
  }catch(e){console.warn("Safehouse environment asset unavailable; fallback cabin retained",e)}
 }
-async function loadScavengerCamp(){
- try{
-  const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32713/v1/","model.glb",scene);
-  const instance=container.instantiateModelsToScene(name=>"scavenger-outpost-"+name,true);
-  campAnchor=new BABYLON.TransformNode("scavenger outpost anchor",scene);campAnchor.position.set(48,0,48);campAnchor.scaling.set(.58,.58,.58);
-  for(const root of instance.rootNodes){root.parent=campAnchor}
-  for(const mesh of scene.meshes){if(mesh.parent===campAnchor||mesh.isDescendantOf(campAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false}}
-  notify("拾荒者營地已接入地圖。");
- }catch(e){console.warn("Scavenger camp asset unavailable; world marker remains",e)}
-}
-
 async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();upgradeForestModels();loadWreckedTruck();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
