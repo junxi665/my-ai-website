@@ -63,3 +63,8 @@
  #pauseMenu{padding:5vw}
  .pause-actions button{min-width:110px;padding:9px}
 }
+
+#dodgeBtn,#lightBtn{pointer-events:auto;touch-action:none}
+#dodgeBtn{border-color:#c8b18a;color:#e6d2ad}
+#lightBtn{border-color:#91a9b0;color:#d5e7ec}
+@media(max-width:700px) and (orientation:landscape){#dodgeBtn,#lightBtn{font-size:9px;padding:7px 9px}}
