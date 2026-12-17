@@ -230,7 +230,7 @@ function updateAtmosphere(dt,h){
  const night=h<6||h>19;
  const dayFactor=night?.16:(h<8?.42:(h>17?.34:.78));
  if(frontierSun){frontierSun.intensity=dayFactor*(weatherMode===2?.42:weatherMode===1?.68:1);frontierSun.position.set(-30,55,-20);const angle=(h/24)*Math.PI*2;frontierSun.direction=new BABYLON.Vector3(-Math.cos(angle)*.32,-Math.max(.16,Math.sin(angle)),Math.sin(angle)*.22)}
- if(rainSystem){rainSystem.emitRate=weatherMode===0?0:weatherMode===1?230:480;rainSystem.updateSpeed=weatherMode===2?.018:.012}
+ if(rainSystem){rainSystem.emitRate=weatherMode===0?0:qualityMode==="performance"?120:qualityMode==="quality"?520:300;rainSystem.updateSpeed=weatherMode===2?.018:.012}
  if(scene){scene.fogDensity=(night?.022:.012)+(weatherMode===2?.008:weatherMode===1?.003:0);scene.fogColor=night?new BABYLON.Color3(.075,.105,.13):(weatherMode===2?new BABYLON.Color3(.22,.29,.3):new BABYLON.Color3(.38,.46,.42));scene.clearColor=night?new BABYLON.Color4(.025,.04,.055,1):(weatherMode===2?new BABYLON.Color4(.19,.25,.27,1):new BABYLON.Color4(.38,.46,.43,1));scene.ambientColor=night?new BABYLON.Color3(.1,.13,.17):new BABYLON.Color3(.3,.3,.3)}
  lightningTimer-=dt;
  if(weatherMode===2&&lightningLight&&lightningTimer<=0){lightningTimer=7+Math.random()*13;if(Math.random()<.35){lightningLight.position.set(player.position.x+(Math.random()-.5)*75,24,player.position.z+(Math.random()-.5)*75);lightningLight.intensity=5+Math.random()*5;setTimeout(()=>{if(lightningLight)lightningLight.intensity=0},95)}}
