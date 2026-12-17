@@ -14,7 +14,7 @@
 <div class="controls"><div id="stick"><div id="nub"></div></div><div class="actions"><button id="runBtn">奔跑</button><button id="hideBtn">躲藏</button><button id="hitBtn">近戰</button><button id="shootBtn" class="primary">射擊 F</button><button id="useBtn">拾取</button></div></div>
 <div id="inventory"><b>背包</b><span id="items">繃帶 0 · 電池 0 · 零件 0</span></div><div id="crosshair">＋</div>
 <div id="mapPanel" class="panel hidden"><button id="closeMap">關閉</button><h3>區域地圖</h3><p>你的位置以白點標示。安全屋位於林線以東。</p><div class="map-grid"><span>廢棄公路</span><span>林地</span><span>研究站</span><span>安全屋</span></div></div>
-<div id="victory" class="overlay hidden"><h2>訊號已恢復</h2><p>你成功回收研究站資料。隔離區的真相仍未揭開……</p><button onclick="location.reload()">重新遊玩</button></div><div id="gameover" class="overlay hidden"><h2>你倒下了</h2><p>隔離區吞沒了你的訊號。</p><button id="retry">重新進入</button></div></div>
+<div id="victory" class="overlay hidden"><h2>訊號已恢復</h2><p>你成功回收研究站資料。隔離區的真相仍未揭開……</p><button id="victoryRetry">重新遊玩</button></div><div id="gameover" class="overlay hidden"><h2>你倒下了</h2><p>隔離區吞沒了你的訊號。</p><button id="retry">重新進入</button></div></div>
 <div id="rotate"><div>↻</div>請將手機旋轉至橫屏</div>
 </main>
 <script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script><script src="./game.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}</script></body></html>
