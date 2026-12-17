@@ -189,7 +189,7 @@ function fireWeapon(){
  const origin=player.position.add(new BABYLON.Vector3(0,1.5,0));
  const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));
  for(const c of creatures){if(c.hp<=0)continue;const delta=c.root.position.add(new BABYLON.Vector3(0,1.4,0)).subtract(origin);const d=delta.length();if(d>best)continue;delta.normalize();const dot=BABYLON.Vector3.Dot(forward,delta);if(dot>.91){best=d;target=c}}
- if(target){sound("shot");target.hp-=2;target.root.scaling.set(.92,.95,.92);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
+ if(target){sound("shot");target.hp-=2;target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
  else notify("槍聲在霧中迴盪，未命中目標。");
  renderHud();saveGame(true);
 }
