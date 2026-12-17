@@ -4,7 +4,7 @@ const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
 let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,weaponReloading=false,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,frontierShadow=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,safehouseAnchor=null,safehouseFallbackMeshes=[],safehouseMeshes=[],researchAnchor=null,researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,safehouseLoadStarted=false,researchLoadStarted=false;
-const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
+const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0,ending:null};
 const el=id=>document.getElementById(id);
 const ATMOS_COLORS={nightFog:new BABYLON.Color3(.075,.105,.13),stormFog:new BABYLON.Color3(.22,.29,.3),dayFog:new BABYLON.Color3(.38,.46,.42),nightSky:new BABYLON.Color4(.025,.04,.055,1),stormSky:new BABYLON.Color4(.19,.25,.27,1),daySky:new BABYLON.Color4(.38,.46,.43,1),nightAmbient:new BABYLON.Color3(.1,.13,.17),dayAmbient:new BABYLON.Color3(.3,.3,.3)};
 const STORY_LOGS=[
@@ -210,10 +210,10 @@ function awardXP(amount,reason){state.xp+=amount;let need=100+(state.level-1)*65
 
 function saveGame(force=false){
  const now=Date.now();if(!force&&now-lastSave<12000)return;lastSave=now;
- try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,magazine:state.magazine,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest,level:state.level,xp:state.xp,skillPoints:state.skillPoints,perkDamage:state.perkDamage,perkVitality:state.perkVitality,perkStamina:state.perkStamina,perkStealth:state.perkStealth,kills:state.kills,filters:state.filters,flares:state.flares,radioDone:state.radioDone,campTrades:state.campTrades||0,intel:state.intel||0,journal:state.journal||[],creatures:creatures.map(c=>({hp:c.hp,enraged:!!c.enraged})),loot:loot.map(l=>l.taken)}));}catch(e){console.warn("Save unavailable",e)}
+ try{localStorage.setItem("lostFrontierSave",JSON.stringify({hp:state.hp,stamina:state.stamina,inf:state.inf,bandage:state.bandage,battery:state.battery,parts:state.parts,hunger:state.hunger,thirst:state.thirst,ammo:state.ammo,magazine:state.magazine,medkits:state.medkits,wood:state.wood,food:state.food,water:state.water,day:state.day,dayCount:state.dayCount,player:player?{x:player.position.x,z:player.position.z}:null,quest:state.quest,level:state.level,xp:state.xp,skillPoints:state.skillPoints,perkDamage:state.perkDamage,perkVitality:state.perkVitality,perkStamina:state.perkStamina,perkStealth:state.perkStealth,kills:state.kills,filters:state.filters,flares:state.flares,radioDone:state.radioDone,campTrades:state.campTrades||0,intel:state.intel||0,journal:state.journal||[],ending:state.ending||null,creatures:creatures.map(c=>({hp:c.hp,enraged:!!c.enraged})),loot:loot.map(l=>l.taken)}));}catch(e){console.warn("Save unavailable",e)}
 }
 function loadGame(){
- try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","magazine","medkits","wood","food","water","day","dayCount","quest","level","xp","skillPoints","perkDamage","perkVitality","perkStamina","perkStealth","kills","filters","flares","radioDone","campTrades","intel"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(BABYLON.Scalar.Clamp(s.player.x,-78,78),0,BABYLON.Scalar.Clamp(s.player.z,-78,78));if(Array.isArray(s.journal))state.journal=s.journal.filter(x=>typeof x==="string").slice(0,STORY_LOGS.length);if(Array.isArray(s.creatures))s.creatures.forEach((saved,i)=>{const c=creatures[i];if(!c||!saved)return;if(Number.isFinite(saved.hp)){c.hp=Math.max(0,Math.min(c.boss?22:c.type===1?9:4,saved.hp));if(c.hp<=0&&c.root&&!c.root.isDisposed())c.root.dispose()}if(saved.enraged&&!c.enraged){c.enraged=true;c.speed*=1.42}});if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
+ try{const s=JSON.parse(localStorage.getItem("lostFrontierSave")||"null");if(!s)return;for(const k of ["hp","stamina","inf","bandage","battery","parts","hunger","thirst","ammo","magazine","medkits","wood","food","water","day","dayCount","quest","level","xp","skillPoints","perkDamage","perkVitality","perkStamina","perkStealth","kills","filters","flares","radioDone","campTrades","intel","ending"])if(Number.isFinite(s[k]))state[k]=s[k];if(s.player&&player)player.position.set(BABYLON.Scalar.Clamp(s.player.x,-78,78),0,BABYLON.Scalar.Clamp(s.player.z,-78,78));if(Array.isArray(s.journal))state.journal=s.journal.filter(x=>typeof x==="string").slice(0,STORY_LOGS.length);if(Array.isArray(s.creatures))s.creatures.forEach((saved,i)=>{const c=creatures[i];if(!c||!saved)return;if(Number.isFinite(saved.hp)){c.hp=Math.max(0,Math.min(c.boss?22:c.type===1?9:4,saved.hp));if(c.hp<=0&&c.root&&!c.root.isDisposed())c.root.dispose()}if(saved.enraged&&!c.enraged){c.enraged=true;c.speed*=1.42}});if(Array.isArray(s.loot))s.loot.forEach((taken,i)=>{if(taken&&loot[i]){loot[i].taken=true;loot[i].root.getChildMeshes().forEach(m=>m.dispose());loot[i].root.dispose()}});}catch(e){console.warn("Save data invalid",e)}
 }
 
 function updateLandmarkVisibility(){
@@ -259,14 +259,25 @@ function questCheck(){
   state.quest=2;awardXP(120,"safehouse reached");state.hp=Math.min(100,state.hp+20);state.stamina=100;notify("安全屋已抵達。生命與體力恢復。新目標：調查西側研究站。");saveGame(true)
  }
 }
+function applyEnding(choice,persist=true){
+ const full=state.intel>=3,heading=el("victoryTitle"),body=el("endingText"),choices=el("endingChoices");
+ if(choice==="upload"){
+  if(heading)heading.textContent="結局：真相傳送";
+  if(body)body.textContent=full?"完整研究檔案已送達全球緊急網路。各地倖存者終於知道感染源頭與撤離背叛，隔離區外的救援訊號開始回應。":"你將殘存資料送上緊急網路。世界收到警告，但缺失的檔案讓真相仍有空白。";
+ }else{
+  if(heading)heading.textContent="結局：永久封存";
+  if(body)body.textContent=full?"你使用完整檔案定位所有樣本，摧毀地下庫並切斷感染鏈。真相被封存，倖存者獲得新的開始。":"你摧毀了現存樣本與研究站。感染暫時受控，但缺失檔案留下無法解答的疑問。";
+ }
+ if(choices)choices.classList.add("hidden");state.ending=choice;if(persist)saveGame(true);
+}
 function finishCampaign(){
  if(state.quest!==2)return;
  const bossAlive=creatures.some(c=>c.boss&&c.hp>0);
  if(BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,42))>10){notify("距離研究站終端太遠。");return}
  if(state.battery<2||state.parts<3){notify("終端啟動失敗：需要電池×2與零件×3。");return}
  if(bossAlive){notify("重型感染體仍在活動。先清除研究站守衛。");return}
- state.quest=3;awardXP(250,"campaign complete");saveGame(true);
- const v=el("victory");if(v){const p=v.querySelector("p");if(p)p.textContent=state.intel>=3?"三份研究檔案已完整回收。你揭開了感染源頭與撤離背叛的真相，但隔離區之外仍有訊號回應。":"你成功回收研究站資料。仍有研究檔案散落在隔離區，真相尚未完整。";v.classList.remove("hidden")}running=false;
+ state.quest=3;state.ending=null;awardXP(250,"campaign complete");saveGame(true);
+ const v=el("victory");if(v){const p=el("endingText");if(p)p.textContent=state.intel>=3?"三份研究檔案已完整回收。你掌握了感染源頭與撤離背叛的真相。現在決定資料的去向。":"研究站資料已回收，但部分檔案仍然缺失。你必須決定如何處理現有樣本與資料。";const choices=el("endingChoices");if(choices)choices.classList.remove("hidden");v.classList.remove("hidden")}running=false;
 }
 function fireWeapon(){
  if(!running||dead||state.quest===3)return;
@@ -504,6 +515,6 @@ async function loadSafehouseScene(){
   for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;safehouseMeshes.push(mesh);mesh.freezeWorldMatrix()}}
  }catch(e){console.warn("Safehouse environment asset unavailable; fallback cabin retained",e)}
 }
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();upgradeForestModels();loadWreckedTruck();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();el("uploadEnding").onclick=()=>applyEnding("upload",true);el("destroyEnding").onclick=()=>applyEnding("destroy",true);applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();upgradeForestModels();loadWreckedTruck();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");if(state.ending)applyEnding(state.ending,false);else el("endingChoices").classList.remove("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
