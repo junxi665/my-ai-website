@@ -362,7 +362,7 @@ function buildTacticalMap(){
  el("closeMap").onclick=()=>panel.classList.add("hidden");
 }
 function drawTacticalMap(){
- const c=el("tacticalMap");if(!c||!player)return;const ctx=c.getContext("2d"),w=c.width,h=c.height;
+ const c=el("tacticalMap");if(!c||!player||el("mapPanel")?.classList.contains("hidden"))return;const ctx=c.getContext("2d"),w=c.width,h=c.height;
  ctx.clearRect(0,0,w,h);ctx.fillStyle="#101b17";ctx.fillRect(0,0,w,h);
  ctx.strokeStyle="#34483c";ctx.lineWidth=1;
  for(let x=0;x<=w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
