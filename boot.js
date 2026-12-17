@@ -42,13 +42,13 @@ window.addEventListener("unhandledrejection",e=>{
    "https://cdnjs.cloudflare.com/ajax/libs/babylonjs/7.54.3/babylon.js",
    "https://unpkg.com/babylonjs@7.54.3/babylon.js"
   ],"Babylon.js 3D 引擎");
-  await loadAny([
+  // GLB models are optional; never block game startup on a third-party loader CDN.
+  loadAny([
    "https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js",
-   "https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js",
-   "https://cdnjs.cloudflare.com/ajax/libs/babylonjs-loaders/7.54.3/babylonjs.loaders.min.js",
-   "https://unpkg.com/babylonjs-loaders@7.54.3/babylonjs.loaders.min.js"
-  ],"3D 模型載入器");
-  setStatus("正在建立 3D 世界…");
+   "https://cdn.jsdelivr.net/npm/@babylonjs/loaders@7.54.3/babylonjs.loaders.min.js",
+   "https://unpkg.com/@babylonjs/loaders@7.54.3/babylonjs.loaders.min.js"
+  ],"外部 3D 模型載入器").catch(err=>console.warn("Optional model loader unavailable; using procedural fallback models.",err));
+setStatus("正在建立 3D 世界…");
   await loadScript("./game.js",20000);
  }catch(e){console.error(e);showFailure(e.message+"。")}
 })();
