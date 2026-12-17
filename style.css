@@ -10,3 +10,12 @@
 .bag-button{pointer-events:auto;padding:5px 9px;font-size:9px;margin-top:5px}
 .meter.hunger i{background:#c49b69}.meter.thirst i{background:#83aeb4}
 @media(max-height:430px){.survival-grid{margin:9px 0;gap:5px}.survival-grid>div{padding:7px}.survival-grid span{font-size:16px}.craft-row{gap:5px}.craft-row button{padding:7px}}
+
+#survivalPanel{z-index:8;overflow:auto}
+#survivalPanel #closeSurvival{float:right}
+#victory{z-index:7;align-items:center;text-align:center;background:rgba(4,12,9,.94)}
+#victory h2{font-size:clamp(28px,5vw,58px);letter-spacing:.16em}
+#victory p{max-width:480px;color:#b4c3b5;line-height:1.8}
+#victory button{pointer-events:auto}
+.actions{flex-wrap:wrap;justify-content:flex-end;max-width:55vw}
+@media(max-height:430px){.actions{gap:5px}.controls button{min-width:48px;padding:7px 8px;font-size:9px}}
