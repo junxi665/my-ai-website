@@ -87,3 +87,11 @@
 
 #objective{line-height:1.65;max-width:min(620px,68vw);white-space:pre-line}
 @media(max-width:700px) and (orientation:landscape){#objective{max-width:58vw;font-size:9px;line-height:1.5}}
+
+.boss-hud{position:absolute;top:76px;left:50%;transform:translateX(-50%);width:min(300px,42vw);padding:8px 12px;background:#080d0ddd;border:1px solid #9d5b4d88;text-align:center;pointer-events:none}
+.boss-hud span{font-size:9px;letter-spacing:.22em;color:#d9b6aa}
+.boss-hud>div{height:5px;margin-top:7px;background:#3a2524;overflow:hidden}
+.boss-hud i{display:block;width:100%;height:100%;background:#b85c50;transition:width .16s linear}
+.boss-hud.enraged{border-color:#ed594f;background:#1b0909ee}
+.boss-hud.enraged i{background:#f04d42}
+@media(max-width:700px) and (orientation:landscape){.boss-hud{top:58px;width:min(230px,40vw)}}
