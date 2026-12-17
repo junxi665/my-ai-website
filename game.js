@@ -19,7 +19,7 @@ const claw=BABYLON.MeshBuilder.CreateCylinder("claw",{height:.55,diameterTop:.02
 const leg=BABYLON.MeshBuilder.CreateCapsule("crooked leg",{height:1.05,radius:.2},scene);leg.parent=root;leg.position.set(side*.23,.47,-.03);leg.material=skin;}
 const spikes=BABYLON.MeshBuilder.CreateCylinder("spinal growth",{height:1.3,diameterTop:.03,diameterBottom:.34,tessellation:7},scene);spikes.parent=root;spikes.position.set(0,1.6,-.45);spikes.rotation.x=-.3;spikes.material=dark;
 const glow=BABYLON.PointLight?new BABYLON.PointLight("eye glint",new BABYLON.Vector3(0,2.8,.8),scene):null;if(glow){glow.parent=root;glow.intensity=.18;glow.range=3;glow.diffuse=new BABYLON.Color3(.65,.15,.1)}
-creatures.push({root,speed:type?1.45:1.1,hp:3,phase:Math.random()*5,attack:0,home:new BABYLON.Vector3(x,0,z),alert:0});return root}
+creatures.push({root,speed:type===2?1.05:(type?1.45:1.1),hp:type===2?12:3,phase:Math.random()*5,attack:0,home:new BABYLON.Vector3(x,0,z),alert:0,boss:type===2});return root}
 function createLoot(x,z,type){const root=new BABYLON.TransformNode("supply",scene);root.position.set(x,.35,z);const crate=box("abandoned supply case",[0,0,0],[.72,.55,.55],rust);crate.parent=root;const band=box("crate strap",[0,0,0],[.74,.09,.57],stone);band.parent=root;band.position.y=.08;loot.push({root,type,taken:false})}
 function buildWorld(){scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.38,.46,.43,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new BABYLON.Color3(.38,.46,.42);scene.collisionsEnabled=true;
 camera=new BABYLON.FollowCamera("follow",new BABYLON.Vector3(0,5,-12),scene);camera.radius=8;camera.heightOffset=3.2;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=12;camera.lowerRadiusLimit=5;camera.upperRadiusLimit=11;camera.attachControl(canvas,true);
@@ -35,7 +35,7 @@ for(let i=0;i<9;i++){let x=(Math.random()-.5)*60,z=10+Math.random()*60;box("road
 const cabin=box("safehouse",[28,2,24],[9,4,8],wood);box("safehouse roof",[28,4.35,24],[10,.5,9],rust);box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());
 const lab=box("research station",[-24,2,42],[13,4.2,10],stone);box("lab roof",[-24,4.3,42],[14,.5,11],rust);
 player=createPlayer();camera.lockedTarget=player;
-makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-8,1);
+makeMonster(13,10,0);makeMonster(-17,27,1);makeMonster(38,4,0);makeMonster(-36,-8,1);makeMonster(-48,58,2);
 createLoot(5,-2,"bandage");createLoot(-8,12,"battery");createLoot(22,17,"parts");createLoot(-29,35,"battery");createLoot(34,28,"bandage");createLoot(0,42,"parts");createLoot(-12,-18,"food");createLoot(17,-24,"water");createLoot(43,12,"food");createLoot(-42,18,"water");createLoot(31,42,"wood");createLoot(-8,-38,"wood");addAmmoCrates();
 const shadow=new BABYLON.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;shadow.addShadowCaster(player.getChildMeshes()[0]);}
 function update(dt){if(!running||dead)return;const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));const right=new BABYLON.Vector3(forward.z,0,-forward.x);const keyX=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);const keyY=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let move=forward.scale(input.y+keyY).add(right.scale(input.x+keyX));if(move.length()>1)move.normalize();const sprint=keys.run&&state.stamina>1&&move.length()>.1;const speed=sprint?6.2:3.25;if(sprint)state.stamina=Math.max(0,state.stamina-23*dt);else state.stamina=Math.min(100,state.stamina+13*dt);player.position.addInPlace(move.scale(speed*dt));player.position.x=BABYLON.Scalar.Clamp(player.position.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(player.position.z,-78,78);if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*0.035}
@@ -54,7 +54,7 @@ function attack(){if(!running||dead)return;if(state.stamina<8){notify("體力不
 function hide(){hidden=!hidden;notify(hidden?"你躲進陰影，怪物暫時失去目標。":"你離開了藏身處。")}
 function endGame(){dead=true;el("gameover").classList.remove("hidden")}
 const input={x:0,y:0};function setupControls(){const stick=el("stick"),nub=el("nub");let active=false,cx=0,cy=0;function set(e){const p=e.touches?e.touches[0]:e;const dx=p.clientX-cx,dy=p.clientY-cy,r=36,len=Math.hypot(dx,dy),k=Math.min(1,r/(len||1));input.x=dx*k/r;input.y=-dy*k/r;nub.style.transform="translate("+dx*k+"px,"+dy*k+"px)"}stick.addEventListener("pointerdown",e=>{active=true;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;set(e)});stick.addEventListener("pointermove",e=>{if(active)set(e)});const stop=()=>{active=false;input.x=input.y=0;nub.style.transform=""};stick.addEventListener("pointerup",stop);stick.addEventListener("pointercancel",stop);
-el("runBtn").onpointerdown=()=>keys.run=true;el("runBtn").onpointerup=()=>keys.run=false;el("runBtn").onpointerleave=()=>keys.run=false;el("hitBtn").onclick=attack;el("useBtn").onclick=interact;el("hideBtn").onclick=hide;el("shootBtn").onclick=fireWeapon;el("mapBtn").onclick=()=>{buildTacticalMap();el("mapPanel").classList.remove("hidden");drawTacticalMap()};el("retry").onclick=()=>{try{localStorage.removeItem("lostFrontierSave")}catch(e){}location.reload()};
+el("runBtn").onpointerdown=()=>keys.run=true;el("runBtn").onpointerup=()=>keys.run=false;el("runBtn").onpointerleave=()=>keys.run=false;el("hitBtn").onclick=attack;el("useBtn").onclick=interact;el("hideBtn").onclick=hide;el("shootBtn").onclick=fireWeapon;el("mapBtn").onclick=()=>{buildTacticalMap();el("mapPanel").classList.remove("hidden");drawTacticalMap()};el("retry").onclick=()=>{try{localStorage.removeItem("lostFrontierSave")}catch(e){}location.reload()};el("victoryRetry").onclick=()=>{try{localStorage.removeItem("lostFrontierSave")}catch(e){}location.reload()};
 canvas.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")canvas.setPointerCapture(e.pointerId)});window.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="ShiftLeft")keys.run=true;if(e.code==="KeyE")interact();if(e.code==="Space")attack();if(e.code==="KeyF")fireWeapon();if(e.code==="KeyH")hide()});window.addEventListener("keyup",e=>{keys[e.code]=false;if(e.code==="ShiftLeft")keys.run=false});}
 
 // ===== FULL SURVIVAL SYSTEM LAYER =====
@@ -277,18 +277,20 @@ function addPauseMenu(){
 
 async function upgradeZombieModels(){
  try{
-  const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://vinish-models.pages.dev/zombies/","zombie-walker.glb",scene);
-  for(let i=0;i<creatures.length;i++){
-   const c=creatures[i];c.root.getChildMeshes().forEach(m=>m.dispose());
-   const instance=container.instantiateModelsToScene(name=>"infected-"+i+"-"+name,true);
+  const walker=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://vinish-models.pages.dev/zombies/","zombie-walker.glb",scene);
+  for(const c of creatures.filter(x=>!x.boss)){
+   c.root.getChildMeshes().forEach(m=>m.dispose());
+   const instance=walker.instantiateModelsToScene(name=>"infected-"+name+"-"+Math.random().toString(36).slice(2),true);
    const root=instance.rootNodes[0];
    if(root){root.parent=c.root;root.position.set(0,0,0);root.scaling.set(.95,.95,.95);root.rotation.y=Math.PI;c.visualRoot=root}
    c.visualAnimations=instance.animationGroups||[];
-   const idle=c.visualAnimations.find(a=>/idle/i.test(a.name));
-   if(idle)idle.start(true);
+   const idle=c.visualAnimations.find(a=>/idle/i.test(a.name));if(idle)idle.start(true);
   }
-  notify("已載入具骨骼動畫的感染體。");
- }catch(err){console.warn("Animated zombie model unavailable; using fallback",err)}
+  const brute=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://vinish-models.pages.dev/zombies/","zombie-brute.glb",scene);
+  const boss=creatures.find(c=>c.boss);
+  if(boss){boss.root.getChildMeshes().forEach(m=>m.dispose());const instance=brute.instantiateModelsToScene(name=>"warden-"+name,true);const root=instance.rootNodes[0];if(root){root.parent=boss.root;root.position.set(0,0,0);root.scaling.set(1.05,1.05,1.05);root.rotation.y=Math.PI;boss.visualRoot=root}boss.visualAnimations=instance.animationGroups||[];const idle=boss.visualAnimations.find(a=>/idle/i.test(a.name));if(idle)idle.start(true)}
+  notify("感染體與重型守衛模型已載入。");
+ }catch(err){console.warn("Optional animated enemy assets unavailable; procedural enemies remain",err)}
 }
 
 async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();upgradeZombieModels();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
