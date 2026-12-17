@@ -349,12 +349,17 @@ function update(dt){
  if(canMove){player.position.x=BABYLON.Scalar.Clamp(next.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(next.z,-78,78)}
  if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025;playAnim(playerAnimations,sprint?"Run":"Walk")}else playAnim(playerAnimations,"Idle")
  camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
+  landmarkVisibilityClock+=dt;if(landmarkVisibilityClock>.55){landmarkVisibilityClock=0;updateLandmarkVisibility()}
  state.near=null;let nearest=999;
  for(const c of creatures){if(c.hp<=0)continue;if(c.boss&&c.hp<=11&&!c.enraged){c.enraged=true;c.speed*=1.42;c.attack=0;notify("重型感染體進入狂暴狀態！");sound("alert")}const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;const stunned=c.stagger>0;if(stunned)c.stagger=Math.max(0,c.stagger-dt);
   if(!hidden&&!stunned&&d<Math.max(10,30-state.perkStealth*3)){c.alert=Math.min(1,c.alert+dt*1.8);const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.8){c.root.position.addInPlace(dir.scale(c.speed*dt*(d>14?.72:1)));if(c.visualAnimations){const w=c.visualAnimations.find(a=>/walk|arm-swing/i.test(a.name));if(w&&!w.isPlaying){c.visualAnimations.forEach(a=>a.stop());w.start(true)}}}else{c.attack=(c.attack||0)-dt;if(c.attack<=0){c.attack=1.35;if(c.visualAnimations){const a=c.visualAnimations.find(g=>/attack|bite/i.test(g.name));if(a){c.visualAnimations.forEach(g=>g.stop());a.start(false,1,a.from,a.to)}}if(performance.now()>invulnerableUntil){state.hp=Math.max(0,state.hp-((c.boss?(c.enraged?24:17):c.type===1?15:9)-state.perkVitality*1.2));state.inf=Math.min(100,state.inf+(c.boss?5:c.type===1?4:2.5));notify("感染體撲向你！")}else{notify("你閃避了感染體攻擊！")}if(state.hp<=0)endGame()}}}
   if(d>=30){const patrol=c.home.add(new BABYLON.Vector3(Math.sin(c.phase*.16)*4,0,Math.cos(c.phase*.13)*4));const pd=patrol.subtract(c.root.position);pd.y=0;if(pd.length()>.4){pd.normalize();c.root.position.addInPlace(pd.scale(c.speed*.24*dt));c.root.rotation.y=Math.atan2(pd.x,pd.z);if(c.visualAnimations){const idle=c.visualAnimations.find(a=>/idle/i.test(a.name));if(idle&&!idle.isPlaying){c.visualAnimations.forEach(a=>a.stop());idle.start(true)}}}}if(d<3.1&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}
  }
  for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}
+  if(!state.radioDone){const rd=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(16,0,-28));if(rd<3.2&&rd<nearest){nearest=rd;state.near={kind:"radio"}}}
+  const campDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(48,0,37));if(campDistance<3.4&&campDistance<nearest){nearest=campDistance;state.near={kind:"trader"}}
+  const safeDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(28,0,19));if(safeDistance<5.4&&safeDistance<nearest){nearest=safeDistance;state.near={kind:"safehouse"}}
+  const terminalDistance=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(-24,0,35));if(state.quest===2&&terminalDistance<3.8&&terminalDistance<nearest){nearest=terminalDistance;state.near={kind:"terminal"}}
  state.day=(state.day+dt*1.15)%1440;const h=Math.floor(state.day/60),m=Math.floor(state.day%60);
  el("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");
  const night=h<6||h>19;
