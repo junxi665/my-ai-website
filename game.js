@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const canvas=document.getElementById("renderCanvas"), engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
-let scene,camera,player,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false;
+let scene,camera,player,playerAnimations=[],creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 function mat(name,color,rough=.9,metal=0){const m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);m.roughness=rough;m.metallic=metal;return m}
@@ -137,7 +137,7 @@ function update(dt){
  const blocked=[[-24,42,7.8,6.8],[28,24,5.2,4.8]];
  let canMove=true;for(const b of blocked){if(Math.abs(next.x-b[0])<b[2]&&Math.abs(next.z-b[1])<b[3])canMove=false}for(const o of obstacles){if(Math.hypot(next.x-o.x,next.z-o.z)<o.r+.42)canMove=false}
  if(canMove){player.position.x=BABYLON.Scalar.Clamp(next.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(next.z,-78,78)}
- if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025}
+ if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*.025;playAnim(playerAnimations,sprint?"Run":"Walk")}else playAnim(playerAnimations,"Idle")
  camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
  state.near=null;let nearest=999;
  for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;
@@ -312,22 +312,29 @@ function addPauseMenu(){
 }
 
 
+function playAnim(groups,pattern){
+ if(!groups)return;const chosen=groups.find(a=>new RegExp(pattern,"i").test(a.name));
+ if(chosen&&!chosen.isPlaying){groups.forEach(a=>a.stop());chosen.start(true)}
+}
 async function upgradeZombieModels(){
  try{
+  const survivor=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://vinish-models.pages.dev/casual-people/","man-with-backpack.glb",scene);
+  const p=survivor.instantiateModelsToScene(name=>"survivor-"+name,true);
+  player.getChildMeshes().forEach(m=>m.dispose());
+  const playerRoot=p.rootNodes[0];if(playerRoot){playerRoot.parent=player;playerRoot.position.set(0,0,0);playerRoot.scaling.set(1,1,1)}
+  playerAnimations=p.animationGroups||[];playAnim(playerAnimations,"Idle");
   const walker=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://vinish-models.pages.dev/zombies/","zombie-walker.glb",scene);
   for(const c of creatures.filter(x=>!x.boss)){
    c.root.getChildMeshes().forEach(m=>m.dispose());
    const instance=walker.instantiateModelsToScene(name=>"infected-"+name+"-"+Math.random().toString(36).slice(2),true);
-   const root=instance.rootNodes[0];
-   if(root){root.parent=c.root;root.position.set(0,0,0);root.scaling.set(.95,.95,.95);root.rotation.y=0;c.visualRoot=root}
-   c.visualAnimations=instance.animationGroups||[];
-   const idle=c.visualAnimations.find(a=>/idle/i.test(a.name));if(idle)idle.start(true);
+   const root=instance.rootNodes[0];if(root){root.parent=c.root;root.position.set(0,0,0);root.scaling.set(.95,.95,.95);c.visualRoot=root}
+   c.visualAnimations=instance.animationGroups||[];playAnim(c.visualAnimations,"Idle");
   }
   const brute=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://vinish-models.pages.dev/zombies/","zombie-brute.glb",scene);
   const boss=creatures.find(c=>c.boss);
-  if(boss){boss.root.getChildMeshes().forEach(m=>m.dispose());const instance=brute.instantiateModelsToScene(name=>"warden-"+name,true);const root=instance.rootNodes[0];if(root){root.parent=boss.root;root.position.set(0,0,0);root.scaling.set(1.05,1.05,1.05);root.rotation.y=0;boss.visualRoot=root}boss.visualAnimations=instance.animationGroups||[];const idle=boss.visualAnimations.find(a=>/idle/i.test(a.name));if(idle)idle.start(true)}
-  notify("感染體與重型守衛模型已載入。");
- }catch(err){console.warn("Optional animated enemy assets unavailable; procedural enemies remain",err)}
+  if(boss){boss.root.getChildMeshes().forEach(m=>m.dispose());const instance=brute.instantiateModelsToScene(name=>"warden-"+name,true);const root=instance.rootNodes[0];if(root){root.parent=boss.root;root.position.set(0,0,0);root.scaling.set(1.05,1.05,1.05);boss.visualRoot=root}boss.visualAnimations=instance.animationGroups||[];playAnim(boss.visualAnimations,"Idle")}
+  notify("倖存者、感染體與重型守衛模型已載入。");
+ }catch(err){console.warn("Optional character assets unavailable; procedural fallback remains",err)}
 }
 
 async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();upgradeZombieModels();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
