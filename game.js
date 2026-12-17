@@ -21,6 +21,42 @@ const spikes=BABYLON.MeshBuilder.CreateCylinder("spinal growth",{height:1.3,diam
 const glow=BABYLON.PointLight?new BABYLON.PointLight("eye glint",new BABYLON.Vector3(0,2.8,.8),scene):null;if(glow){glow.parent=root;glow.intensity=.18;glow.range=3;glow.diffuse=new BABYLON.Color3(.65,.15,.1)}
 creatures.push({root,speed:type===2?1.05:(type?1.45:1.1),hp:type===2?12:3,phase:Math.random()*5,attack:0,home:new BABYLON.Vector3(x,0,z),alert:0,boss:type===2});return root}
 function createLoot(x,z,type){const root=new BABYLON.TransformNode("supply",scene);root.position.set(x,.35,z);const crate=box("abandoned supply case",[0,0,0],[.72,.55,.55],rust);crate.parent=root;const band=box("crate strap",[0,0,0],[.74,.09,.57],stone);band.parent=root;band.position.y=.08;loot.push({root,type,taken:false})}
+
+function createWreck(x,z){
+ const body=box("abandoned van body",[x,1.05,z],[4.8,1.8,2.2],rust);body.rotation.y=.22;
+ const cabin=box("van cabin",[x+.55,2.05,z],[2.45,1.15,2.12],stone);cabin.rotation.y=.22;
+ for(const side of [-1,1])for(const axle of [-1.45,1.55]){
+  const wheel=BABYLON.MeshBuilder.CreateCylinder("van wheel",{height:.28,diameter:1.05,tessellation:16},scene);wheel.rotation.z=Math.PI/2;wheel.position.set(x+axle,.52,z+side*1.08);wheel.material=darkMat();
+ }
+ const glass=box("broken windshield",[x+.9,2.15,z],[.08,.7,1.75],cloth);glass.rotation.z=-.18;glass.rotation.y=.22;
+}
+function createFenceLine(x1,z1,x2,z2){
+ const count= Math.ceil(Math.hypot(x2-x1,z2-z1)/3),dx=(x2-x1)/count,dz=(z2-z1)/count;
+ for(let i=0;i<=count;i++){
+  const x=x1+dx*i,z=z1+dz*i;
+  const post=box("security fence post",[x,1.25,z],[.16,2.5,.16],rust);
+  if(i<count){const rail=box("security fence rail",[x+dx/2,1.65,z+dz/2],[Math.hypot(dx,dz),.1,.1],stone);rail.rotation.y=Math.atan2(-dz,dx);const low=box("security fence rail lower",[x+dx/2,.75,z+dz/2],[Math.hypot(dx,dz),.08,.08],stone);low.rotation.y=Math.atan2(-dz,dx)}
+ }
+}
+function createFloodlight(x,z){
+ const pole=BABYLON.MeshBuilder.CreateCylinder("floodlight pole",{height:7,diameter:.16},scene);pole.position.set(x,3.5,z);pole.material=stone;
+ const head=box("floodlight housing",[x,7,z],[.8,.3,.55],rust);
+ const lamp=new BABYLON.SpotLight("cold floodlight",new BABYLON.Vector3(x,6.8,z),new BABYLON.Vector3(.2,-1,.1),Math.PI/2.6,8,scene);lamp.intensity=.45;lamp.range=26;lamp.diffuse=new BABYLON.Color3(.7,.82,.75);
+}
+function buildSetDressing(){
+ const asphalt=mat("wet asphalt","#202825",.96),mark=mat("faded road paint","#8a8e80");
+ const road=box("abandoned highway",[0,.035,0],[180,.07,7.5],asphalt);
+ for(let x=-82;x<85;x+=12)box("broken road centre line",[x,.08,0],[5,.025,.12],mark);
+ createWreck(-8,5);createWreck(48,-8);
+ createFenceLine(-39,31,-9,31);createFenceLine(-39,31,-39,54);createFenceLine(-9,31,-9,54);
+ createFloodlight(-40,28);createFloodlight(-8,28);
+ const tower=box("watchtower platform",[16,5,-28],[6,.45,6],wood);box("watchtower cabin",[16,7.2,-28],[3.6,4,3.6],rust);
+ for(const x of [13.5,18.5])for(const z of [-30.5,-25.5])box("watchtower support",[x,2.5,z],[.2,5,.2],stone);
+ const gen=box("backup generator",[34,.8,20],[2.4,1.6,1.6],rust);gen.rotation.y=.35;
+ const tank=BABYLON.MeshBuilder.CreateCylinder("water tank",{height:2.5,diameter:1.8},scene);tank.position.set(25,1.3,30);tank.material=stone;
+ for(let i=0;i<18;i++){const x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;if(Math.abs(x)<12&&Math.abs(z)<15)continue;const rock=BABYLON.MeshBuilder.CreateIcoSphere("mossy boulder",{radius:.6+Math.random()*1.5,subdivisions:1},scene);rock.position.set(x,.25,z);rock.scaling.y=.45+Math.random()*.5;rock.material=stone}
+}
+
 function buildWorld(){scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.38,.46,.43,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new BABYLON.Color3(.38,.46,.42);scene.collisionsEnabled=true;
 camera=new BABYLON.FollowCamera("follow",new BABYLON.Vector3(0,5,-12),scene);camera.radius=8;camera.heightOffset=3.2;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=12;camera.lowerRadiusLimit=5;camera.upperRadiusLimit=11;camera.attachControl(canvas,true);
 const hemi=new BABYLON.HemisphericLight("overcast",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.58;const sun=new BABYLON.DirectionalLight("weak sun",new BABYLON.Vector3(-.4,-1,.3),scene);sun.position.set(-30,55,-20);sun.intensity=.75;
@@ -31,7 +67,8 @@ for(let i=0;i<120;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(
 for(let i=0;i<12;i++){let x=-35+i*7,z=17+Math.sin(i)*4;let b=box("ruined concrete building",[x,2.1,z],[5+Math.random()*3,4+Math.random()*3,5],stone);b.rotation.y=Math.random()*.3;const hole=box("dark broken window",[x,2.6,z-2.53],[1.1,1.3,.05],darkMat());}
 function darkMat(){return mat("window darkness","#101714")}
 for(let i=0;i<9;i++){let x=(Math.random()-.5)*60,z=10+Math.random()*60;box("road debris",[x,.3,z],[1.8,.4,.9],rust).rotation.y=Math.random()*2}
- // safehouse and research station
+ buildSetDressing();
+// safehouse and research station
 const cabin=box("safehouse",[28,2,24],[9,4,8],wood);box("safehouse roof",[28,4.35,24],[10,.5,9],rust);box("door",[28,1,19.94],[1.4,2.2,.12],darkMat());
 const lab=box("research station",[-24,2,42],[13,4.2,10],stone);box("lab roof",[-24,4.3,42],[14,.5,11],rust);
 player=createPlayer();camera.lockedTarget=player;
@@ -282,13 +319,13 @@ async function upgradeZombieModels(){
    c.root.getChildMeshes().forEach(m=>m.dispose());
    const instance=walker.instantiateModelsToScene(name=>"infected-"+name+"-"+Math.random().toString(36).slice(2),true);
    const root=instance.rootNodes[0];
-   if(root){root.parent=c.root;root.position.set(0,0,0);root.scaling.set(.95,.95,.95);root.rotation.y=Math.PI;c.visualRoot=root}
+   if(root){root.parent=c.root;root.position.set(0,0,0);root.scaling.set(.95,.95,.95);root.rotation.y=0;c.visualRoot=root}
    c.visualAnimations=instance.animationGroups||[];
    const idle=c.visualAnimations.find(a=>/idle/i.test(a.name));if(idle)idle.start(true);
   }
   const brute=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://vinish-models.pages.dev/zombies/","zombie-brute.glb",scene);
   const boss=creatures.find(c=>c.boss);
-  if(boss){boss.root.getChildMeshes().forEach(m=>m.dispose());const instance=brute.instantiateModelsToScene(name=>"warden-"+name,true);const root=instance.rootNodes[0];if(root){root.parent=boss.root;root.position.set(0,0,0);root.scaling.set(1.05,1.05,1.05);root.rotation.y=Math.PI;boss.visualRoot=root}boss.visualAnimations=instance.animationGroups||[];const idle=boss.visualAnimations.find(a=>/idle/i.test(a.name));if(idle)idle.start(true)}
+  if(boss){boss.root.getChildMeshes().forEach(m=>m.dispose());const instance=brute.instantiateModelsToScene(name=>"warden-"+name,true);const root=instance.rootNodes[0];if(root){root.parent=boss.root;root.position.set(0,0,0);root.scaling.set(1.05,1.05,1.05);root.rotation.y=0;boss.visualRoot=root}boss.visualAnimations=instance.animationGroups||[];const idle=boss.visualAnimations.find(a=>/idle/i.test(a.name));if(idle)idle.start(true)}
   notify("感染體與重型守衛模型已載入。");
  }catch(err){console.warn("Optional animated enemy assets unavailable; procedural enemies remain",err)}
 }
