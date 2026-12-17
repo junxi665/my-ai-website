@@ -1,15 +1,12 @@
-name: Validate and deploy game
+name: Validate game build
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: game-validation
   cancel-in-progress: true
 jobs:
   validate:
@@ -34,30 +31,6 @@ jobs:
           test -s boot.js
           test -s manifest.webmanifest
           grep -q 'id="shootBtn"' index.html
+          grep -q 'id="reloadBtn"' index.html
           grep -q 'id="victory"' index.html
           grep -q 'boot.js' index.html
-  deploy:
-    needs: validate
-    permissions:
-      actions: read
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
