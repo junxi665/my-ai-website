@@ -65,7 +65,7 @@ function buildWorldDetail(){
  puddle.alpha=.72;
  // Broken road barriers, reflective posts and drainage channels.
  for(let i=0;i<18;i++){
-  const x=-78+i*9;
+  const x=-78+i*9;if(Math.abs(x+8)<7)continue;
   const barrier=box("fractured highway barrier",[x,.48,5.1],[3.8,.9,.42],concrete);
   barrier.rotation.y=(i%2?-.025:.025);
   const stripe=box("faded barrier reflector",[x,.62,4.87],[.42,.24,.035],markingMaterial);
@@ -123,7 +123,7 @@ function buildSetDressing(){
  const asphalt=mat("wet asphalt","#202825",.96),mark=mat("faded road paint","#8a8e80");asphalt.diffuseTexture=makeSurfaceTexture("asphalt microtexture","#252b29",["#49504c","#151a18","#65706a"],24,1,true);asphalt.diffuseColor=new BABYLON.Color3(1,1,1);
  const road=box("abandoned highway",[0,.035,0],[180,.07,7.5],asphalt);
  for(let x=-82;x<85;x+=12)box("broken road centre line",[x,.08,0],[5,.025,.12],mark);
- createWreck(-8,5);createWreck(48,-8);
+ createWreck(48,-8);
  createFenceLine(-39,31,-9,31);createFenceLine(-39,31,-39,54);createFenceLine(-9,31,-9,54);
  createFloodlight(-40,28);createFloodlight(-8,28);
  const tower=box("watchtower platform",[16,5,-28],[6,.45,6],wood);box("watchtower cabin",[16,7.2,-28],[3.6,4,3.6],rust);
@@ -466,6 +466,16 @@ async function upgradeForestModels(){
   }
  }catch(e){console.warn("Forest conifer model unavailable; procedural trees retained",e)}
 }
+async function loadWreckedTruck(){
+ try{
+  const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32680/v1/","model.glb",scene);
+  const instance=container.instantiateModelsToScene(name=>"derelict-logging-truck-"+name,true);
+  const anchor=new BABYLON.TransformNode("derelict logging truck anchor",scene);anchor.position.set(-8,0,5);anchor.rotation.y=Math.PI/2+.12;anchor.scaling.set(.8,.8,.8);
+  for(const root of instance.rootNodes)root.parent=anchor;
+  for(const mesh of scene.meshes){if(mesh.isDescendantOf(anchor)){mesh.isPickable=false;mesh.receiveShadows=false}}
+  const open=instance.animationGroups.find(a=>/open/i.test(a.name));if(open)open.start(false);
+ }catch(e){console.warn("Logging truck asset unavailable; procedural wreck fallback omitted",e)}
+}
 async function loadWeaponModel(){
  try{
   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32652/v1/","model.glb",scene);
@@ -517,6 +527,6 @@ async function loadScavengerCamp(){
  }catch(e){console.warn("Scavenger camp asset unavailable; world marker remains",e)}
 }
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();upgradeForestModels();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();window.addEventListener("pagehide",()=>saveGame(true));document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();upgradeForestModels();loadWreckedTruck();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
