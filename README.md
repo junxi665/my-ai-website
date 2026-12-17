@@ -10,13 +10,14 @@ GitHub Pages target: https://junxi665.github.io/my-ai-website/
 - 奔跑: hold to sprint (uses stamina)
 - 躲藏: toggle hiding
 - 近戰: close-range melee
-- 射擊: ranged attack (uses ammunition)
+- 射擊: ranged attack (uses magazine rounds)
+- 裝填: R / 裝填按鈕，從備彈補滿 12 發彈匣
 - 拾取: collect nearby supplies
 - 地圖: live tactical map
 - 背包: food, water, medicine, crafting
 - 暫停: resume, save, sound toggle, return to title
 
-Keyboard: Shift sprint; E interact; Space melee; F fire; H hide; Escape pause. Movement: touch joystick or WASD / arrow keys.
+Keyboard: Shift sprint; E interact; Space melee; F fire; R reload; H hide; Q dodge; G flashlight; Escape pause. Movement: touch joystick or WASD / arrow keys.
 
 ## Main objective
 1. Collect at least 2 food and 2 water.
@@ -30,6 +31,7 @@ Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-sp
 - Man with Backpack survivor: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/casual-people
 - Infected Runner, Bloated Infected and Forest Stalker: 3DAssets.dev, FPS Survival Forest Outpost character assets, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - Scavenger outpost environment: 3DAssets.dev, Roadside Landing and Cache, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
+- Improvised Scrap Rifle: 3DAssets.dev, FPS Survival Forest Outpost weapon asset, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
 - The 3DAssets.dev models are AI-assisted authored assets; the CC0 licence permits commercial use and modification.
 - App icon and game environment meshes: original project assets.
 
