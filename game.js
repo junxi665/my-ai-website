@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[];
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],landmarkVisibilityClock=0;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const STORY_LOGS=[
@@ -162,6 +162,7 @@ const campSign=box("scavenger camp marker",[48,1.1,37],[1.1,2.2,.12],rust);campB
 }
 function update(dt){if(!running||dead)return;const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));const right=new BABYLON.Vector3(forward.z,0,-forward.x);const keyX=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);const keyY=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let move=forward.scale(input.y+keyY).add(right.scale(input.x+keyX));if(move.length()>1)move.normalize();const sprint=keys.run&&state.stamina>1&&move.length()>.1;const speed=sprint?6.2:3.25;if(sprint)state.stamina=Math.max(0,state.stamina-23*dt);else state.stamina=Math.min(100,state.stamina+13*dt);player.position.addInPlace(move.scale(speed*dt));player.position.x=BABYLON.Scalar.Clamp(player.position.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(player.position.z,-78,78);if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*0.035}
 camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
+ landmarkVisibilityClock+=dt;if(landmarkVisibilityClock>.55){landmarkVisibilityClock=0;updateLandmarkVisibility()}
 state.near=null;let nearest=999;
 for(const c of creatures){if(c.hp<=0)continue;const d=BABYLON.Vector3.Distance(c.root.position,player.position);c.phase+=dt*5;c.root.position.y=Math.sin(c.phase)*.035;if(!hidden&&d<24){const dir=player.position.subtract(c.root.position);dir.y=0;dir.normalize();c.root.rotation.y=Math.atan2(dir.x,dir.z);if(d>1.75)c.root.position.addInPlace(dir.scale(c.speed*dt*(d>12?.78:1)));else{c.attack-=dt;if(c.attack<=0){c.attack=1.4;state.hp=Math.max(0,state.hp-9);notify("怪物撕裂了你的防護衣！");if(state.hp<=0)endGame()}}}if(d<3.2&&d<nearest){nearest=d;state.near={kind:"monster",obj:c}}}
 for(const l of loot){if(l.taken)continue;const d=BABYLON.Vector3.Distance(l.root.position,player.position);if(d<2.8&&d<nearest){nearest=d;state.near={kind:"loot",obj:l}}}if(!state.radioDone){const rd=BABYLON.Vector3.Distance(player.position,new BABYLON.Vector3(16,0,-28));if(rd<3&&rd<nearest){nearest=rd;state.near={kind:"radio"}}}
@@ -221,6 +222,13 @@ function renderHud(){
  for(const [id,v] of [["hp",state.hp],["stamina",state.stamina],["infection",state.inf],["hunger",state.hunger],["thirst",state.thirst]]){const n=el(id);if(n)n.style.width=Math.max(0,Math.min(100,v))+"%"}
  const items=el("items");if(items)items.textContent="繃帶 "+state.bandage+" · 電池 "+state.battery+" · 零件 "+state.parts;
  const skill=el("skillSummary");if(skill)skill.textContent="等級 "+state.level+" · 經驗 "+state.xp+"/"+(100+(state.level-1)*65)+" · 技能點 "+state.skillPoints+" · 擊殺 "+state.kills;for(const [id,v] of [["foodCount",state.food],["waterCount",state.water],["medCount",state.medkits],["ammoCount",state.ammo],["woodCount",state.wood],["partCount",state.parts],["filterCount",state.filters],["flareCount",state.flares]]){const n=el(id);if(n)n.textContent=v}
+}
+function updateLandmarkVisibility(){
+ if(!player)return;
+ const campShow=!!campAnchor&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(48,0,48))<65*65;
+ for(const mesh of campMeshes)mesh.isVisible=campShow;
+ const safeShow=!!safehouseAnchor&&BABYLON.Vector3.DistanceSquared(player.position,new BABYLON.Vector3(28,0,24))<72*72;
+ for(const mesh of safehouseMeshes)mesh.isVisible=safeShow;
 }
 function update(dt){
  if(!running||dead)return;
@@ -494,7 +502,7 @@ async function loadSafehouseScene(){
   safehouseAnchor=new BABYLON.TransformNode("safehouse extraction pad anchor",scene);safehouseAnchor.position.set(28,0,24);safehouseAnchor.scaling.set(.54,.54,.54);
   for(const root of instance.rootNodes)root.parent=safehouseAnchor;
   for(const mesh of safehouseFallbackMeshes)if(mesh&&!mesh.isDisposed())mesh.dispose();
-  for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false}}
+  for(const mesh of scene.meshes){if(mesh.isDescendantOf(safehouseAnchor)){mesh.isPickable=false;mesh.checkCollisions=false;mesh.receiveShadows=false;safehouseMeshes.push(mesh)}}
  }catch(e){console.warn("Safehouse environment asset unavailable; fallback cabin retained",e)}
 }
 async function loadScavengerCamp(){
