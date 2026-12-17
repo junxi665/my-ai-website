@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080b0b"><link rel="manifest" href="./manifest.webmanifest"><meta name="description" content="霧疫：失落邊境 - 手機橫屏3D生存恐怖遊戲"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="./icon.svg" type="image/svg+xml">
-<title>霧疫：失落邊境</title><link rel="stylesheet" href="./style.css">
+<title>霧疫：失落邊境</title><link rel="stylesheet" href="./style.css?v=20261218-bootfix1">
 </head>
 <body><main id="game"><canvas id="renderCanvas"></canvas>
 <div id="loading"><div class="load-title">霧疫 <span>失落邊境</span></div><div class="load-bar"><i></i></div><small>正在載入隔離區資料…</small></div>
@@ -17,4 +17,21 @@
 <div id="victory" class="overlay hidden"><h2 id="victoryTitle">訊號已恢復</h2><p id="endingText">研究站資料已回收。選擇資料的最終去向。</p><div id="endingChoices" class="ending-choices"><button id="uploadEnding" class="primary">上傳研究資料</button><button id="destroyEnding">摧毀樣本庫</button></div><button id="victoryRetry">重新遊玩</button></div><div id="gameover" class="overlay hidden"><h2>你倒下了</h2><p>隔離區吞沒了你的訊號。</p><button id="retry">重新進入</button></div></div>
 <div id="rotate"><div>↻</div>請將手機旋轉至橫屏</div>
 </main>
-<script src="./boot.js"></script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}</script></body></html>
+<script>
+(async()=>{
+ try{
+  if("serviceWorker" in navigator){
+   const regs=await navigator.serviceWorker.getRegistrations();
+   await Promise.all(regs.map(reg=>reg.unregister()));
+  }
+  if("caches" in window){
+   const keys=await caches.keys();
+   await Promise.all(keys.filter(key=>key.startsWith("lost-frontier-shell-")).map(key=>caches.delete(key)));
+  }
+ }catch(e){console.warn("旧版离线缓存清理失败",e)}
+ const script=document.createElement("script");
+ script.src="./boot.js?v=20261218-bootfix1";
+ script.onerror=()=>{const p=document.getElementById("loading");if(p){p.classList.remove("hidden");p.innerHTML="<div class='load-title'>霧疫 <span>啟動檔案無法載入</span></div><p style='padding:18px;text-align:center'>boot.js 無法從網站讀取。請檢查 GitHub Pages 部署檔案。</p>"}};
+ document.body.appendChild(script);
+})();
+</script></body></html>
