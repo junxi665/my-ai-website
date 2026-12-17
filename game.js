@@ -6,6 +6,7 @@ catch(e){const panel=document.getElementById("loading");if(panel){panel.classLis
 let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,weaponReloading=false,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,frontierShadow=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null,safehouseAnchor=null,safehouseFallbackMeshes=[],campMeshes=[],safehouseMeshes=[],researchAnchor=null,researchFallbackMeshes=[],researchMeshes=[],researchDoorAnimations=[],researchDoorOpen=false,landmarkVisibilityClock=0,campLoadStarted=false,safehouseLoadStarted=false,researchLoadStarted=false;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,magazine:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
+const ATMOS_COLORS={nightFog:new BABYLON.Color3(.075,.105,.13),stormFog:new BABYLON.Color3(.22,.29,.3),dayFog:new BABYLON.Color3(.38,.46,.42),nightSky:new BABYLON.Color4(.025,.04,.055,1),stormSky:new BABYLON.Color4(.19,.25,.27,1),daySky:new BABYLON.Color4(.38,.46,.43,1),nightAmbient:new BABYLON.Color3(.1,.13,.17),dayAmbient:new BABYLON.Color3(.3,.3,.3)};
 const STORY_LOGS=[
  "研究日誌 01｜感染不是從外部傳入。第一批病例在地下樣本庫接觸到冷凍組織後出現。受試者仍保有記憶，卻會對聲音產生極端攻擊反應。",
  "撤離記錄 02｜北部林線的撤離車隊沒有抵達檢查站。無線電裡反覆出現同一個人的求救聲，但定位訊號顯示發話者早已死亡。",
@@ -247,9 +248,9 @@ function updateAtmosphere(dt,h){
  if(weatherTransition<=0){weatherMode=Math.random()<.42?0:(Math.random()<.72?1:2);weatherTransition=95+Math.random()*100;notify(weatherMode===0?"雨勢逐漸停歇。":weatherMode===1?"冷雨開始落下，視線受到影響。":"雷暴逼近：請尋找遮蔽物。")}
  const night=h<6||h>19;
  const dayFactor=night?.16:(h<8?.42:(h>17?.34:.78));
- if(frontierSun){frontierSun.intensity=dayFactor*(weatherMode===2?.42:weatherMode===1?.68:1);frontierSun.position.set(-30,55,-20);const angle=(h/24)*Math.PI*2;frontierSun.direction=new BABYLON.Vector3(-Math.cos(angle)*.32,-Math.max(.16,Math.sin(angle)),Math.sin(angle)*.22)}
+ if(frontierSun){frontierSun.intensity=dayFactor*(weatherMode===2?.42:weatherMode===1?.68:1);frontierSun.position.set(-30,55,-20);const angle=(h/24)*Math.PI*2;frontierSun.direction.set(-Math.cos(angle)*.32,-Math.max(.16,Math.sin(angle)),Math.sin(angle)*.22)}
  if(rainSystem){rainSystem.emitRate=weatherMode===0?0:qualityMode==="performance"?120:qualityMode==="quality"?520:300;rainSystem.updateSpeed=weatherMode===2?.018:.012}
- if(scene){scene.fogDensity=(night?.022:.012)+(weatherMode===2?.008:weatherMode===1?.003:0);scene.fogColor=night?new BABYLON.Color3(.075,.105,.13):(weatherMode===2?new BABYLON.Color3(.22,.29,.3):new BABYLON.Color3(.38,.46,.42));scene.clearColor=night?new BABYLON.Color4(.025,.04,.055,1):(weatherMode===2?new BABYLON.Color4(.19,.25,.27,1):new BABYLON.Color4(.38,.46,.43,1));scene.ambientColor=night?new BABYLON.Color3(.1,.13,.17):new BABYLON.Color3(.3,.3,.3)}
+ if(scene){scene.fogDensity=(night?.022:.012)+(weatherMode===2?.008:weatherMode===1?.003:0);scene.fogColor=night?ATMOS_COLORS.nightFog:(weatherMode===2?ATMOS_COLORS.stormFog:ATMOS_COLORS.dayFog);scene.clearColor=night?ATMOS_COLORS.nightSky:(weatherMode===2?ATMOS_COLORS.stormSky:ATMOS_COLORS.daySky);scene.ambientColor=night?ATMOS_COLORS.nightAmbient:ATMOS_COLORS.dayAmbient}
  lightningTimer-=dt;
  if(weatherMode===2&&lightningLight&&lightningTimer<=0){lightningTimer=7+Math.random()*13;if(Math.random()<.35){lightningLight.position.set(player.position.x+(Math.random()-.5)*75,24,player.position.z+(Math.random()-.5)*75);lightningLight.intensity=5+Math.random()*5;setTimeout(()=>{if(lightningLight)lightningLight.intensity=0},95)}}
 }
