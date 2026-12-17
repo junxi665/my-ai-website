@@ -3,7 +3,7 @@
 const canvas=document.getElementById("renderCanvas");let engine;
 try{if(!window.BABYLON||!BABYLON.Engine)throw new Error("Babylon.js 引擎尚未載入");engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true,adaptToDeviceRatio:true});engine.setHardwareScalingLevel(Math.max(1,Math.min(1.5,(window.devicePixelRatio||1)/1.25)));}
 catch(e){const panel=document.getElementById("loading");if(panel){panel.classList.remove("hidden");panel.innerHTML='<div class="load-title">霧疫 <span>無法啟動 3D</span></div><p style="max-width:560px;text-align:center;line-height:1.8;padding:18px">'+String(e.message).replace(/[<>]/g,"")+'</p><button onclick="location.reload()">重新載入</button>';}console.error(e);return;}
-let scene,camera,player,playerAnimations=[],creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null;
+let scene,camera,player,playerAnimations=[],weaponAnimations=[],weaponRoot=null,weaponFlash=null,creatures=[],loot=[],obstacles=[],keys={},running=false,dead=false,hidden=false,frontierSun=null,rainSystem=null,lightningLight=null,weatherMode=0,weatherTransition=75,lightningTimer=0,campAnchor=null,campBeacon=null;
 const state={hp:100,stamina:100,inf:0,bandage:0,battery:0,parts:0,ammo:12,food:0,water:0,wood:0,medkits:0,hunger:100,thirst:100,score:0,day:450,near:null,attack:0};
 const el=id=>document.getElementById(id);
 const STORY_LOGS=[
@@ -158,7 +158,7 @@ const campSign=box("scavenger camp marker",[48,1.1,37],[1.1,2.2,.12],rust);campB
  const relay=box("emergency radio relay",[16,1.2,-28],[.7,2.4,.7],rust);const relayLamp=new BABYLON.PointLight("radio relay beacon",new BABYLON.Vector3(16,2.8,-28),scene);relayLamp.diffuse=new BABYLON.Color3(.2,.7,.95);relayLamp.intensity=.35;relayLamp.range=8;
  const shadow=new BABYLON.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=16;shadow.addShadowCaster(player.getChildMeshes()[0]);
  try{postPipeline=new BABYLON.DefaultRenderingPipeline("frontier-cinematic",true,scene,[camera]);postPipeline.fxaaEnabled=true;postPipeline.bloomEnabled=true;postPipeline.bloomThreshold=.82;postPipeline.bloomWeight=.16;postPipeline.bloomKernel=48;postPipeline.imageProcessingEnabled=true;postPipeline.imageProcessing.contrast=1.12;postPipeline.imageProcessing.exposure=1.05;postPipeline.chromaticAberrationEnabled=true;postPipeline.chromaticAberration.aberrationAmount=2;postPipeline.grainEnabled=true;postPipeline.grain.intensity=8;postPipeline.grain.animated=true;}catch(e){console.warn("Optional post processing unavailable",e)}
- flashlight=new BABYLON.SpotLight("survivor flashlight",new BABYLON.Vector3(0,1.8,0),new BABYLON.Vector3(0,-.08,1),Math.PI/5,10,scene);flashlight.parent=player;flashlight.position.set(0,1.75,.2);flashlight.intensity=0;flashlight.range=34;flashlight.diffuse=new BABYLON.Color3(.78,.88,1);
+ flashlight=new BABYLON.SpotLight("survivor flashlight",new BABYLON.Vector3(0,1.8,0),new BABYLON.Vector3(0,-.08,1),Math.PI/5,10,scene);flashlight.parent=player;flashlight.position.set(0,1.75,.2);flashlight.intensity=0;flashlight.range=34;flashlight.diffuse=new BABYLON.Color3(.78,.88,1);weaponFlash=new BABYLON.PointLight("weapon muzzle flash",new BABYLON.Vector3(.34,1.22,1.05),scene);weaponFlash.parent=player;weaponFlash.intensity=0;weaponFlash.range=7;weaponFlash.diffuse=new BABYLON.Color3(1,.58,.22);
 }
 function update(dt){if(!running||dead)return;const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));const right=new BABYLON.Vector3(forward.z,0,-forward.x);const keyX=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);const keyY=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);let move=forward.scale(input.y+keyY).add(right.scale(input.x+keyX));if(move.length()>1)move.normalize();const sprint=keys.run&&state.stamina>1&&move.length()>.1;const speed=sprint?6.2:3.25;if(sprint)state.stamina=Math.max(0,state.stamina-23*dt);else state.stamina=Math.min(100,state.stamina+13*dt);player.position.addInPlace(move.scale(speed*dt));player.position.x=BABYLON.Scalar.Clamp(player.position.x,-78,78);player.position.z=BABYLON.Scalar.Clamp(player.position.z,-78,78);if(move.length()>.05){player.rotation.y=Math.atan2(move.x,move.z);player.position.y=Math.abs(Math.sin(performance.now()*.012))*0.035}
 camera.target=player.position.add(new BABYLON.Vector3(0,1.2,0));
@@ -304,7 +304,8 @@ function fireWeapon(){
  const origin=player.position.add(new BABYLON.Vector3(0,1.5,0));
  const forward=new BABYLON.Vector3(Math.sin(camera.rotation.y),0,Math.cos(camera.rotation.y));
  for(const c of creatures){if(c.hp<=0)continue;const delta=c.root.position.add(new BABYLON.Vector3(0,1.4,0)).subtract(origin);const d=delta.length();if(d>best)continue;delta.normalize();const dot=BABYLON.Vector3.Dot(forward,delta);if(dot>.91){best=d;target=c}}
- if(target){sound("shot");target.hp-=2+state.perkDamage*.55;target.stagger=Math.max(target.stagger||0,.16);target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;state.kills++;awardXP(target.boss?220:55,"ranged kill");notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
+ const tracerEnd=target?target.root.position.add(new BABYLON.Vector3(0,1.4,0)):origin.add(forward.scale(34));const tracer=BABYLON.MeshBuilder.CreateLines("rifle tracer",{points:[origin,tracerEnd]},scene);tracer.color=new BABYLON.Color3(1,.68,.32);tracer.isPickable=false;setTimeout(()=>tracer.dispose(),75);sound("shot");if(weaponFlash){weaponFlash.intensity=3.2;setTimeout(()=>{if(weaponFlash)weaponFlash.intensity=0},55)}
+ if(target){target.hp-=2+state.perkDamage*.55;target.stagger=Math.max(target.stagger||0,.16);target.root.scaling.set(.92,.95,.92);setTimeout(()=>{if(target.root&&!target.root.isDisposed())target.root.scaling.set(1,1,1)},110);if(target.hp<=0){target.root.getChildMeshes().forEach(m=>m.dispose());target.root.dispose();state.parts++;state.score+=150;state.kills++;awardXP(target.boss?220:55,"ranged kill");notify("遠距離命中：感染體倒下 +150")}else notify("命中目標！")}
  else notify("槍聲在霧中迴盪，未命中目標。");
  renderHud();saveGame(true);
 }
@@ -470,6 +471,15 @@ async function upgradeZombieModels(){
  }
  notify("倖存者與三種感染體模型載入完成。");
 }
+async function loadWeaponModel(){
+ try{
+  const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32652/v1/","model.glb",scene);
+  const instance=container.instantiateModelsToScene(name=>"survivor-scrap-rifle-"+name,true);
+  weaponRoot=new BABYLON.TransformNode("survivor rifle attachment",scene);weaponRoot.parent=player;weaponRoot.position.set(.34,1.18,.22);weaponRoot.rotation.set(-.08,.05,0);
+  const root=instance.rootNodes[0];if(root){root.parent=weaponRoot;root.position.set(0,0,0);root.scaling.set(1,1,1)}
+  weaponAnimations=instance.animationGroups||[];
+ }catch(e){console.warn("Rifle model unavailable; hitscan weapon remains active",e)}
+}
 async function loadScavengerCamp(){
  try{
   const container=await BABYLON.SceneLoader.LoadAssetContainerAsync("https://cdn.3dassets.dev/assets/32713/v1/","model.glb",scene);
@@ -481,6 +491,6 @@ async function loadScavengerCamp(){
  }catch(e){console.warn("Scavenger camp asset unavailable; world marker remains",e)}
 }
 
-async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadScavengerCamp();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
+async function init(){try{buildWorld();setupControls();injectSurvivalUI();loadGame();addPauseMenu();applyQuality((()=>{try{return localStorage.getItem("lostFrontierQuality")||"balanced"}catch(e){return "balanced"}})());upgradeZombieModels();loadScavengerCamp();loadWeaponModel();engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);update(dt);scene.render()});window.addEventListener("resize",()=>engine.resize());el("loading").classList.add("hidden");el("start").onclick=()=>{if(state.quest===3){el("hud").classList.remove("hidden");el("victory").classList.remove("hidden");el("menu").classList.add("hidden");return}running=true;paused=false;if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});el("menu").classList.add("hidden");el("hud").classList.remove("hidden");notify("訊號不穩定。不要在霧中停留太久。")};}catch(e){console.error(e);el("loading").innerHTML="<p>遊戲載入失敗，請重新整理頁面。</p><small>"+String(e.message)+"</small>"}}
 init();
 })();
