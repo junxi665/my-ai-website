@@ -23,12 +23,14 @@ Keyboard: Shift sprint; E interact; Space melee; F fire; H hide; Escape pause. M
 2. Reach the eastern safehouse.
 3. Find at least 2 batteries and 3 mechanical parts, then reach the western research station.
 
-Enemy AI includes patrol, detection, pursuit and close-range attacks. Survival meters include health, stamina, infection, hunger and thirst. Progress and collected supply crates are saved locally in the browser.
+Enemy AI includes patrol, detection, pursuit, stagger reactions and archetype-specific attack pressure. Dynamic weather cycles through clear conditions, rain and electrical storms; lighting and fog respond to the day-night cycle. The campaign includes a functioning scavenger trading post, three recoverable research records, a tactical map, an alternate story ending, skill progression, crafting and persistent local saves.
 
 ## Asset credits
 - Babylon.js engine and glTF loader: Babylon.js project.
 - Man with Backpack survivor: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/casual-people
-- Zombie Walker and Zombie Brute: Vinish.Dev, CC BY 4.0, https://vinish.dev/free-3d-models/zombies
+- Infected Runner, Bloated Infected and Forest Stalker: 3DAssets.dev, FPS Survival Forest Outpost character assets, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
+- Scavenger outpost environment: 3DAssets.dev, Roadside Landing and Cache, CC0 1.0, https://3dassets.dev/packs/fps-survival-forest-outpost
+- The 3DAssets.dev models are AI-assisted authored assets; the CC0 licence permits commercial use and modification.
 - App icon and game environment meshes: original project assets.
 
 ## Deployment
